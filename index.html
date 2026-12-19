@@ -1,0 +1,2300 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>White-Label Solar Proposal & Quotation Generator</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- html2canvas & jsPDF for Page-by-Page High-Res A4 PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    :root {
+      --brand-primary: #0b5da8;
+      --brand-navy: #0a2540;
+      --brand-accent: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0f172a;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Form Controls */
+    .f-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 0.2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .f-input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.8125rem;
+      color: #0f172a;
+      background: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .f-input:focus {
+      outline: none;
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 3px rgba(11, 93, 168, 0.15);
+    }
+    .f-input::placeholder {
+      color: #94a3b8;
+      font-weight: 400;
+    }
+    .f-hint {
+      font-size: 0.68rem;
+      color: #64748b;
+      margin-top: 0.2rem;
+      line-height: 1.3;
+    }
+
+    /* Sidebar Nav Tabs */
+    .nav-tab {
+      transition: all 0.15s ease;
+    }
+    .nav-tab.active {
+      background-color: var(--brand-primary);
+      color: #ffffff;
+      border-color: var(--brand-primary);
+      box-shadow: 0 2px 6px rgba(11, 93, 168, 0.25);
+    }
+
+    /* Exact A4 Sheet Container (210mm x 297mm) */
+    .a4-page {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* Blueprint Placeholder Indicators (Visible in Preview, Hidden in Print/Export) */
+    .blueprint-ph {
+      display: inline-block;
+      border: 1.5px dashed #94a3b8;
+      background: #f8fafc;
+      color: #64748b;
+      font-size: 0.72em;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      letter-spacing: 0.01em;
+    }
+    .blueprint-box {
+      border: 1.5px dashed #94a3b8;
+      background: #f8fafc;
+      color: #64748b;
+      border-radius: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    /* Hide Blueprint Placeholders during PDF Export */
+    body.exporting-pdf .blueprint-ph,
+    body.exporting-pdf .blueprint-box {
+      visibility: hidden !important;
+      opacity: 0 !important;
+    }
+
+    /* Preview Zoom Wrapper */
+    #preview-zoom-container {
+      transform-origin: top center;
+      transition: transform 0.2s ease;
+    }
+
+    /* Print Media Rules for Exact 10-Page Vector PDF */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 210mm;
+        height: auto;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print,
+      .page-label-bar {
+        display: none !important;
+      }
+
+      .blueprint-ph,
+      .blueprint-box {
+        display: none !important;
+      }
+
+      #workspace {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      #preview-pane {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+
+      #preview-zoom-container {
+        transform: none !important;
+        width: 210mm !important;
+        margin: 0 !important;
+      }
+
+      .page-wrapper {
+        margin: 0 !important;
+        padding: 0 !important;
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+      .page-wrapper:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+
+      .a4-page {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+      }
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- ==================== TOP ENTERPRISE ACTION BAR ==================== -->
+  <header class="no-print bg-[#0a2540] text-white px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/60 shadow-lg z-30 shrink-0">
+    <!-- Left Brand Title -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-inner border border-sky-400/40 shrink-0">
+        <svg class="w-5 h-5 text-amber-300" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a1 1 0 011 1v2a1 1 0 11-2 0V3a1 1 0 011-1zm0 15a5 5 0 100-10 5 5 0 000 10zm8-6a1 1 0 100 2h2a1 1 0 100-2h-2zM2 11a1 1 0 100 2h2a1 1 0 100-2H2zm15.657-5.657a1 1 0 011.414 0l1.414 1.414a1 1 0 01-1.414 1.414l-1.414-1.414a1 1 0 010-1.414zM4.929 16.243a1 1 0 011.414 0l1.414 1.414a1 1 0 11-1.414 1.414l-1.414-1.414a1 1 0 010-1.414zm14.142 0a1 1 0 010 1.414l-1.414 1.414a1 1 0 11-1.414-1.414l1.414-1.414a1 1 0 011.414 0zM6.343 5.343a1 1 0 010 1.414L4.929 8.172A1 1 0 113.515 6.757l1.414-1.414a1 1 0 011.414 0zM12 19a1 1 0 011 1v2a1 1 0 11-2 0v-2a1 1 0 011-1z"/></svg>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-none">Solar Proposal Studio</h1>
+        <p class="text-[10px] text-sky-300/90 mt-0.5 hidden sm:block">White-Label 10-Page EPC Quotation &amp; PDF Generator</p>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <button id="btn-load-sample" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+        <span>Load Sample Data</span>
+      </button>
+
+      <button id="btn-export-json" title="Save Company Profile (Logos, Bank, BOM, Scope, T&C) as JSON" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+        <span class="hidden md:inline">Export Profile (JSON)</span>
+        <span class="md:hidden">Export</span>
+      </button>
+
+      <label title="Import Saved Company Profile JSON" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        <span class="hidden md:inline">Import Profile</span>
+        <span class="md:hidden">Import</span>
+        <input type="file" id="inp-import-json" accept=".json,application/json" class="hidden" />
+      </label>
+
+      <button id="btn-clear-all" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-rose-600/80 text-slate-200 transition">
+        <span>Clear All</span>
+      </button>
+
+      <div class="h-5 w-px bg-slate-700 hidden sm:block"></div>
+
+      <button id="btn-print-pdf" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition shadow-sm">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+        <span class="hidden sm:inline">Print / Vector PDF</span>
+        <span class="sm:hidden">Print</span>
+      </button>
+
+      <button id="btn-download-pdf" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition shadow-sm">
+        <svg id="dl-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <svg id="dl-spin" class="w-3.5 h-3.5 animate-spin hidden" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+        <span id="dl-label">Download PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MOBILE VIEW TOGGLE ==================== -->
+  <div class="no-print lg:hidden bg-slate-900 border-b border-slate-800 px-3 py-2 flex gap-2 shrink-0">
+    <button id="mob-btn-edit" class="flex-1 py-2 rounded-lg text-xs font-bold bg-[#0b5da8] text-white">✏️ Editor Form</button>
+    <button id="mob-btn-preview" class="flex-1 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">📄 Live 10-Page A4 Preview</button>
+  </div>
+
+  <!-- ==================== MAIN SPLIT-SCREEN WORKSPACE ==================== -->
+  <main id="workspace" class="flex-1 flex overflow-hidden">
+
+    <!-- LEFT SIDEBAR: 7-TAB DEVELOPER-GRADE EDITOR -->
+    <aside id="editor-pane" class="no-print w-full lg:w-[440px] bg-white border-r border-slate-200 flex flex-col shrink-0 h-full overflow-hidden">
+
+      <!-- 7 Navigation Tabs -->
+      <div class="p-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-1.5 shrink-0">
+        <button class="nav-tab active px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-700" data-tab="company" data-page="1">1. Company &amp; Branding</button>
+        <button class="nav-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-700" data-tab="client" data-page="3">2. Client &amp; Specs</button>
+        <button class="nav-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-700" data-tab="commercial" data-page="4">3. Commercial &amp; Bank</button>
+        <button class="nav-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-700" data-tab="savings" data-page="5">4. Savings &amp; Chart</button>
+        <button class="nav-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-700" data-tab="bom" data-page="6">5. BOM &amp; Logos</button>
+        <button class="nav-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-700" data-tab="timeline" data-page="7">6. Timeline &amp; Scope</button>
+        <button class="nav-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-700" data-tab="clients" data-page="8">7. Clients &amp; T&amp;C</button>
+      </div>
+
+      <!-- Scrollable Tab Forms -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+        <!-- ==================== TAB 1: COMPANY & BRANDING ==================== -->
+        <section id="tab-company" class="tab-panel space-y-4">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Company &amp; White-Label Branding</h2>
+            <p class="text-[11px] text-slate-500">Configure once and click "Export Profile (JSON)" to reuse for every client.</p>
+          </div>
+
+          <!-- Company Logo Upload -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <label class="f-label">Company Main Logo (PNG / JPG / SVG)</label>
+            <div class="flex items-center gap-3">
+              <div id="thumb-companyLogo" class="w-16 h-12 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center overflow-hidden shrink-0 text-[10px] text-slate-400">No Logo</div>
+              <div class="flex-1 space-y-1.5">
+                <input type="file" id="file-companyLogo" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-sky-100 file:text-sky-800 hover:file:bg-sky-200 cursor-pointer" />
+                <button type="button" data-clear-img="companyLogo" class="text-[11px] text-rose-600 hover:underline font-semibold">Remove Logo</button>
+              </div>
+            </div>
+            <p class="f-hint">Appears on Cover Page (Page 1), Headers (Pages 2–9), and Thank You Page (Page 10).</p>
+          </div>
+
+          <!-- Channel Partner Logo Upload -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <label class="f-label">Authorised Channel Partner / Associate Logo</label>
+            <div class="flex items-center gap-3">
+              <div id="thumb-partnerLogo" class="w-16 h-12 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center overflow-hidden shrink-0 text-[10px] text-slate-400">No Logo</div>
+              <div class="flex-1 space-y-1.5">
+                <input type="file" id="file-partnerLogo" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 cursor-pointer" />
+                <button type="button" data-clear-img="partnerLogo" class="text-[11px] text-rose-600 hover:underline font-semibold">Remove Partner Logo</button>
+              </div>
+            </div>
+            <input type="text" data-field="partnerLabel" placeholder="e.g., Authorised Channel Partner" class="f-input mt-1" />
+            <p class="f-hint">Displays on Page 1 (Cover) and Page 3 (Specifications) bottom badge.</p>
+          </div>
+
+          <!-- Theme Colors -->
+          <div class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <label class="f-label">Primary Brand Color</label>
+              <div class="flex items-center gap-2">
+                <input type="color" data-field="primaryColor" class="w-9 h-8 rounded cursor-pointer border border-slate-300" />
+                <span id="hex-primary" class="text-xs font-mono text-slate-600">#0b5da8</span>
+              </div>
+            </div>
+            <div>
+              <label class="f-label">Accent Color</label>
+              <div class="flex items-center gap-2">
+                <input type="color" data-field="accentColor" class="w-9 h-8 rounded cursor-pointer border border-slate-300" />
+                <span id="hex-accent" class="text-xs font-mono text-slate-600">#f59e0b</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="f-label">Company Name</label>
+              <input type="text" data-field="companyName" placeholder="e.g., SunPeak Energy Pvt. Ltd." class="f-input" />
+              <p class="f-hint">Cover, Welcome sign-off, Headers &amp; Thank You.</p>
+            </div>
+            <div>
+              <label class="f-label">Company Tagline</label>
+              <input type="text" data-field="companyTagline" placeholder="e.g., Powering a Cleaner Tomorrow" class="f-input" />
+              <p class="f-hint">Shown below company logo.</p>
+            </div>
+          </div>
+
+          <div>
+            <label class="f-label">DISCOM / Vendor Registrations (One per line)</label>
+            <textarea rows="3" data-field="discomRegs" placeholder="e.g.,&#10;For Discom MPWZ - REG123456&#10;For Discom MPEZ - REG789012" class="f-input"></textarea>
+            <p class="f-hint">Top-left registration block on Page 1 (Cover).</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="f-label">Contact Phone(s)</label>
+              <input type="text" data-field="companyPhone" placeholder="e.g., +91 98765 43210 | +91 91234 56789" class="f-input" />
+            </div>
+            <div>
+              <label class="f-label">Website</label>
+              <input type="text" data-field="companyWebsite" placeholder="e.g., www.yourcompany.com" class="f-input" />
+            </div>
+          </div>
+
+          <div>
+            <label class="f-label">Official Email</label>
+            <input type="email" data-field="companyEmail" placeholder="e.g., sales@yourcompany.com" class="f-input" />
+          </div>
+
+          <div>
+            <label class="f-label">Head Office Address</label>
+            <textarea rows="2" data-field="headOffice" placeholder="e.g., Plot 14, Industrial Area, Phase 2, Indore, MP 452001" class="f-input"></textarea>
+          </div>
+
+          <div>
+            <label class="f-label">Branch Office Address(es) (Optional)</label>
+            <textarea rows="2" data-field="branchOffice" placeholder="e.g., Branch Office 1: 42 Vijay Nagar, Jabalpur, MP 482002" class="f-input"></textarea>
+          </div>
+
+          <!-- Custom Banner Uploads for Page 3 & Page 9 -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="text-xs font-bold text-slate-700">Custom Solar Banners (Optional — crisp SVG fallback built-in)</div>
+            <div>
+              <label class="f-label">Page 3 (Specifications) Banner Image</label>
+              <div class="flex items-center gap-2">
+                <input type="file" id="file-bannerSpec" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-slate-200 cursor-pointer" />
+                <button type="button" data-clear-img="bannerSpec" class="text-[11px] text-rose-600 font-semibold">Clear</button>
+              </div>
+            </div>
+            <div>
+              <label class="f-label">Page 9 (Terms &amp; Conditions) Banner Image</label>
+              <div class="flex items-center gap-2">
+                <input type="file" id="file-bannerTerms" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-slate-200 cursor-pointer" />
+                <button type="button" data-clear-img="bannerTerms" class="text-[11px] text-rose-600 font-semibold">Clear</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: CLIENT & SPECS ==================== -->
+        <section id="tab-client" class="tab-panel hidden space-y-4">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Client Details &amp; Plant Specifications</h2>
+            <p class="text-[11px] text-slate-500">Updates Cover Page (Page 1), Welcome (Page 2), and Specifications (Page 3).</p>
+          </div>
+
+          <div>
+            <label class="f-label">Client / Organization Name</label>
+            <input type="text" data-field="clientName" placeholder="e.g., Apex Plastics Industries Pvt. Ltd." class="f-input" />
+            <p class="f-hint">Displayed prominently on Cover Page, Welcome greeting, and PDF filename.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="f-label">Client Phone</label>
+              <input type="text" data-field="clientPhone" placeholder="e.g., +91 98260 00000" class="f-input" />
+            </div>
+            <div>
+              <label class="f-label">Site City / Location</label>
+              <input type="text" data-field="clientLocation" placeholder="e.g., Pithampur, Indore" class="f-input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="f-label">Proposal Reference No.</label>
+              <input type="text" data-field="refNo" placeholder="e.g., SP-2026/Q-104" class="f-input" />
+            </div>
+            <div>
+              <label class="f-label">Proposal Date</label>
+              <input type="date" data-field="proposalDate" class="f-input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-slate-100">
+            <div>
+              <label class="f-label">Capacity (kWp)</label>
+              <input type="number" step="0.5" data-field="capacity" placeholder="e.g., 100" class="f-input font-bold text-[#0b5da8]" />
+            </div>
+            <div>
+              <label class="f-label">Structure Type</label>
+              <input type="text" list="structure-options" data-field="structureType" placeholder="e.g., Metal Shed" class="f-input" />
+              <datalist id="structure-options">
+                <option value="Metal Shed"></option>
+                <option value="RCC Flat Roof"></option>
+                <option value="Tin Shed"></option>
+                <option value="Ground Mounted"></option>
+                <option value="Elevated Structure"></option>
+              </datalist>
+            </div>
+            <div>
+              <label class="f-label">Inverter Details</label>
+              <input type="text" list="inverter-options" data-field="inverterType" placeholder="e.g., String Inverter" class="f-input" />
+              <datalist id="inverter-options">
+                <option value="String Inverter"></option>
+                <option value="Micro Inverter"></option>
+                <option value="Hybrid Inverter"></option>
+                <option value="Central Inverter"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <!-- Page 3 Visual Uploads -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="text-xs font-bold text-slate-800">Page 3 Visuals (Location Map &amp; 3D Plant Design)</div>
+
+            <div>
+              <label class="f-label">Project Location Google Map Screenshot</label>
+              <div class="flex items-center gap-2">
+                <input type="file" id="file-mapImage" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-sky-100 file:text-sky-800 cursor-pointer" />
+                <button type="button" data-clear-img="mapImage" class="text-[11px] text-rose-600 font-semibold">Clear</button>
+              </div>
+              <p class="f-hint">Upload a satellite/Google Maps screenshot of the client site.</p>
+            </div>
+
+            <div>
+              <label class="f-label">3D Solar Plant Design / Rooftop Layout Image</label>
+              <div class="flex items-center gap-2">
+                <input type="file" id="file-designImage" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-sky-100 file:text-sky-800 cursor-pointer" />
+                <button type="button" data-clear-img="designImage" class="text-[11px] text-rose-600 font-semibold">Clear</button>
+              </div>
+              <p class="f-hint">Upload SketchUp, PVsyst, Helioscope, or 3D layout render.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: COMMERCIAL & BANK ==================== -->
+        <section id="tab-commercial" class="tab-panel hidden space-y-4">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Commercial Offer &amp; Bank Details</h2>
+            <p class="text-[11px] text-slate-500">Updates Page 4 pricing table, payment terms, and bank details.</p>
+          </div>
+
+          <div class="flex items-center justify-between bg-sky-50 border border-sky-200 rounded-lg px-3 py-2">
+            <span class="text-xs font-semibold text-sky-900">Auto-Calculate GST &amp; Total Cost</span>
+            <input type="checkbox" id="chk-autoGst" class="w-4 h-4 accent-[#0b5da8] cursor-pointer" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="f-label">Basic System Cost (₹)</label>
+              <input type="number" step="0.01" data-field="basicCost" placeholder="e.g., 4040404" class="f-input" />
+            </div>
+            <div>
+              <label class="f-label">GST Rate (%)</label>
+              <input type="number" step="0.1" data-field="gstRate" placeholder="e.g., 8.9 or 13.8" class="f-input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="f-label">Tax GST Amount (₹)</label>
+              <input type="number" step="0.01" data-field="gstAmount" placeholder="Auto-calculated" class="f-input" />
+            </div>
+            <div>
+              <label class="f-label">Total Project Cost (₹)</label>
+              <input type="number" step="0.01" data-field="totalCost" placeholder="e.g., 4400000" class="f-input font-bold text-[#0b5da8]" />
+            </div>
+          </div>
+
+          <div>
+            <label class="f-label">Commercial Notes (Validity, Roof Type, DISCOM)</label>
+            <textarea rows="3" data-field="commercialNotes" placeholder="e.g., The above system price includes design, supply, installation & commissioning. Valid for 30 days from offer date..." class="f-input"></textarea>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="f-label mb-0">Payment Terms (One per line)</label>
+            </div>
+            <textarea rows="3" data-field="paymentTerms" placeholder="e.g.,&#10;80% of the beneficiary share payable as advance.&#10;20% after installation of the project." class="f-input"></textarea>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 space-y-2.5">
+            <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Bank / Payment Details</h3>
+            <div>
+              <label class="f-label">Bank Name</label>
+              <input type="text" data-field="bankName" placeholder="e.g., HDFC Bank / Punjab National Bank" class="f-input" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="f-label">Account Name</label>
+                <input type="text" data-field="accName" placeholder="e.g., SunPeak Energy Pvt Ltd" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">Account Number</label>
+                <input type="text" data-field="accNo" placeholder="e.g., 50200012345678" class="f-input" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="f-label">IFSC Code</label>
+                <input type="text" data-field="ifsc" placeholder="e.g., HDFC0001234" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">Branch Name</label>
+                <input type="text" data-field="branch" placeholder="e.g., Vijay Nagar Branch" class="f-input" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: SAVINGS & 25-YEAR CHART ==================== -->
+        <section id="tab-savings" class="tab-panel hidden space-y-4">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Solar ROI Calculator &amp; 25-Year Chart</h2>
+            <p class="text-[11px] text-slate-500">Updates Page 5 KPI cards and the 25-year dual-bar SVG savings chart.</p>
+          </div>
+
+          <!-- ROI Auto Calculator Box -->
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-900">Built-in Solar ROI Calculator</span>
+              <button type="button" id="btn-calc-roi" class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs">Calculate KPIs &amp; Chart</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="f-label">Electricity Tariff (₹/Unit)</label>
+                <input type="number" step="0.1" data-field="roiTariff" placeholder="e.g., 9.0" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">Avg Daily Gen (kWh/kW)</label>
+                <input type="number" step="0.1" data-field="roiDailyGen" placeholder="e.g., 4.0" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">Annual Escalation (%)</label>
+                <input type="number" step="0.5" data-field="roiEscalation" placeholder="e.g., 2" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">Subsidy / Tax Benefit (₹)</label>
+                <input type="number" step="1000" data-field="roiSubsidy" placeholder="e.g., 78000" class="f-input" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Manual KPI Overrides -->
+          <div class="space-y-2.5">
+            <div class="text-xs font-bold text-slate-700 uppercase tracking-wider">Page 5 KPI Values (Auto-filled or Manual)</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="f-label">Payback Period (Years)</label>
+                <input type="text" data-field="paybackPeriod" placeholder="e.g., 2.2 Years" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">Avg Yearly Generation (Units)</label>
+                <input type="number" data-field="yearlyGen" placeholder="e.g., 216000" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">Avg Annual Savings (₹)</label>
+                <input type="number" data-field="annualSavings" placeholder="e.g., 1944000" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">Effective Project Cost (₹)</label>
+                <input type="number" data-field="effectiveCost" placeholder="e.g., 4322000" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">Trees Saved</label>
+                <input type="number" data-field="treesSaved" placeholder="e.g., 4977" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">CO₂ Reduction (Tonnes)</label>
+                <input type="number" data-field="co2Reduction" placeholder="e.g., 216" class="f-input" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+              <div>
+                <label class="f-label">Yr-1 Bill Before Solar (₹)</label>
+                <input type="number" data-field="billBefore" placeholder="e.g., 2688000" class="f-input" />
+              </div>
+              <div>
+                <label class="f-label">Yr-1 Bill After Solar (₹)</label>
+                <input type="number" data-field="billAfter" placeholder="e.g., 744000" class="f-input" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: BOM & EQUIPMENT BRAND LOGOS ==================== -->
+        <section id="tab-bom" class="tab-panel hidden space-y-4">
+          <div class="border-b border-slate-100 pb-2 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Bill of Material &amp; Brand Logos</h2>
+              <p class="text-[11px] text-slate-500">Upload 1 or multiple equipment logos per row (Page 6).</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-add-bom" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0b5da8] hover:bg-sky-700 text-white">+ Add Component Row</button>
+            <button type="button" id="btn-std-bom" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300">Insert Standard Solar BOM Template</button>
+          </div>
+
+          <div id="bom-list-editor" class="space-y-3"></div>
+
+          <div class="pt-3 border-t border-slate-100">
+            <label class="f-label">Energy Meter / Net Meter / Main Switch Note</label>
+            <textarea rows="3" data-field="meterNote" placeholder="e.g., As Per the DISCOM Standard Energy and Net Meters (Net Meter If Not Provided By DISCOM) with Meter & Main Switch Box." class="f-input"></textarea>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: TIMELINE & SCOPE ==================== -->
+        <section id="tab-timeline" class="tab-panel hidden space-y-4">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Project Timeline &amp; Scope of Work</h2>
+            <p class="text-[11px] text-slate-500">Updates Page 7 winding 4-step SVG roadmap and scope lists.</p>
+          </div>
+
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">4-Stage Roadmap Milestones</h3>
+            <div id="timeline-editor" class="space-y-2"></div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-1">
+              <label class="f-label mb-0">Our Scope (One point per line)</label>
+              <button type="button" id="btn-std-scope" class="text-[11px] font-semibold text-[#0b5da8] hover:underline">Insert Standard Scope</button>
+            </div>
+            <textarea rows="5" data-field="ourScope" placeholder="e.g.,&#10;Preparation of Engineering Drawing & Design as per IS standard&#10;Supply of Solar Modules, Inverters, Structures, Cables..." class="f-input"></textarea>
+          </div>
+
+          <div>
+            <label class="f-label">Customer Scope (One point per line)</label>
+            <textarea rows="3" data-field="customerScope" placeholder="e.g.,&#10;Providing safe storage place for material during installation&#10;Design/Drawing approval within 7 days" class="f-input"></textarea>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 7: CLIENTS, WELCOME & T&C ==================== -->
+        <section id="tab-clients" class="tab-panel hidden space-y-4">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Welcome Letter, Past Clients &amp; T&amp;C</h2>
+            <p class="text-[11px] text-slate-500">Updates Page 2 (Welcome), Page 8 (Reputed Clients), and Page 9 (T&amp;C).</p>
+          </div>
+
+          <!-- Welcome Letter -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="f-label mb-0">Page 2 — Welcome Letter Body</label>
+              <button type="button" id="btn-std-welcome" class="text-[11px] font-semibold text-[#0b5da8] hover:underline">Insert Standard Solar Welcome Copy</button>
+            </div>
+            <textarea rows="5" data-field="welcomeBody" placeholder="Write your personalized welcome letter here (separate paragraphs with a blank line)..." class="f-input"></textarea>
+            <input type="text" data-field="signatoryTitle" placeholder="Signatory Designation / Phone (e.g., Director | +91 98765 43210)" class="f-input" />
+          </div>
+
+          <!-- Reputed Clients (3 Editable Categories) -->
+          <div class="pt-3 border-t border-slate-100 space-y-3">
+            <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Page 8 — Reputed Clients (3 Categories)</h3>
+            <div id="client-cats-editor" class="space-y-3"></div>
+          </div>
+
+          <!-- Terms & Conditions -->
+          <div class="pt-3 border-t border-slate-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="f-label mb-0">Page 9 — Terms &amp; Conditions (One bullet per line)</label>
+              <button type="button" id="btn-std-tc" class="text-[11px] font-semibold text-[#0b5da8] hover:underline">Insert Standard EPC T&amp;C</button>
+            </div>
+            <textarea rows="7" data-field="terms" placeholder="e.g.,&#10;Packing and transportation charges are in our scope.&#10;Prices quoted are firm and valid for 30 days..." class="f-input"></textarea>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- RIGHT PANE: DARK WORKSPACE WITH ZOOM CONTROLS & 10 LIVE A4 PAGES -->
+    <section id="preview-pane" class="hidden lg:flex flex-1 flex-col h-full bg-[#1e293b] overflow-hidden">
+      <!-- Zoom Toolbar -->
+      <div class="no-print bg-[#0f172a]/90 border-b border-slate-700/70 px-4 py-2 flex items-center justify-between text-xs text-slate-300 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-white">Live 10-Page A4 Preview</span>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">&bull; Dashed blueprint tags auto-hide in exported PDF</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button type="button" data-zoom="0.5" class="zoom-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold">50%</button>
+          <button type="button" data-zoom="0.75" class="zoom-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold">75%</button>
+          <button type="button" data-zoom="1" class="zoom-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold">100%</button>
+          <button type="button" data-zoom="fit" class="zoom-btn px-2.5 py-1 rounded bg-[#0b5da8] text-white text-[11px] font-bold">Fit Width</button>
+        </div>
+      </div>
+
+      <!-- Scrollable A4 Stack -->
+      <div id="preview-scroll" class="flex-1 overflow-y-auto p-4 sm:p-8">
+        <div id="preview-zoom-container" class="mx-auto" style="width: 210mm;">
+          <div id="proposal-pages"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== CUSTOM CONFIRM MODAL ==================== -->
+  <div id="confirm-modal" class="no-print fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="modal-title" class="text-sm font-extrabold text-slate-900">Clear All Data?</h3>
+      <p id="modal-desc" class="text-xs text-slate-600 leading-relaxed">This will clear all fields and uploaded images so you can start a fresh quotation.</p>
+      <div class="flex justify-end gap-2">
+        <button id="modal-cancel" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Cancel</button>
+        <button id="modal-ok" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 bg-[#0a2540] border border-sky-500/40 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+    <span id="toast-text">Notification</span>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /**
+     * Helper: Generate crisp inline SVG data URLs for Sample Data mode
+     */
+    function makeSampleSvgLogo(text, subtext, bg, fg) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="70" viewBox="0 0 220 70">
+        <rect width="220" height="70" rx="10" fill="${bg}"/>
+        <text x="110" y="37" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="22" fill="${fg}">${text}</text>
+        ${subtext ? `<text x="110" y="55" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="11" fill="${fg}" opacity="0.85">${subtext}</text>` : ""}
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    /**
+     * EMPTY WHITE-LABEL STATE (Default on first load — ZERO hardcoded company/client data)
+     */
+    const EMPTY_STATE = {
+      primaryColor: "#0b5da8",
+      accentColor: "#f59e0b",
+      companyLogo: "",
+      partnerLogo: "",
+      partnerLabel: "",
+      companyName: "",
+      companyTagline: "",
+      discomRegs: "",
+      companyPhone: "",
+      companyWebsite: "",
+      companyEmail: "",
+      headOffice: "",
+      branchOffice: "",
+      bannerSpec: "",
+      bannerTerms: "",
+
+      clientName: "",
+      clientPhone: "",
+      clientLocation: "",
+      refNo: "",
+      proposalDate: "",
+      capacity: "",
+      structureType: "",
+      inverterType: "",
+      mapImage: "",
+      designImage: "",
+
+      autoGst: true,
+      basicCost: "",
+      gstRate: "",
+      gstAmount: "",
+      totalCost: "",
+      commercialNotes: "",
+      paymentTerms: "",
+      bankName: "",
+      accName: "",
+      accNo: "",
+      ifsc: "",
+      branch: "",
+
+      roiTariff: "",
+      roiDailyGen: "",
+      roiEscalation: "",
+      roiSubsidy: "",
+      paybackPeriod: "",
+      yearlyGen: "",
+      annualSavings: "",
+      effectiveCost: "",
+      treesSaved: "",
+      co2Reduction: "",
+      billBefore: "",
+      billAfter: "",
+
+      bom: [],
+      meterNote: "",
+
+      timeline: [
+        { days: "", title: "" },
+        { days: "", title: "" },
+        { days: "", title: "" },
+        { days: "", title: "" }
+      ],
+      ourScope: "",
+      customerScope: "",
+
+      welcomeBody: "",
+      signatoryTitle: "",
+      clientCategories: [
+        { name: "", items: "" },
+        { name: "", items: "" },
+        { name: "", items: "" }
+      ],
+      terms: ""
+    };
+
+    /**
+     * GENERIC SAMPLE DATA (Only loaded when user clicks "Load Sample Data")
+     */
+    function getSampleData() {
+      return {
+        primaryColor: "#0b5da8",
+        accentColor: "#f59e0b",
+        companyLogo: makeSampleSvgLogo("SUNPEAK SOLAR", "CLEAN ENERGY EPC", "#0b5da8", "#ffffff"),
+        partnerLogo: makeSampleSvgLogo("HELIOS PANELS", "TIER-1 PARTNER", "#15803d", "#ffffff"),
+        partnerLabel: "Authorised Channel Partner",
+        companyName: "SunPeak Energy Pvt. Ltd.",
+        companyTagline: "Powering a Cleaner Tomorrow",
+        discomRegs: "For Discom MPWZ - REG20260011\nFor Discom MPEZ - REG20260022\nFor Discom MPCZ - REG20260033",
+        companyPhone: "+91 98765 43210 | +91 91234 56789",
+        companyWebsite: "www.sunpeakenergy.in",
+        companyEmail: "proposals@sunpeakenergy.in",
+        headOffice: "Plot 42, Industrial Area Phase-II, Indore, MP 452001",
+        branchOffice: "Branch Office 1: 18 Vijay Nagar Square, Jabalpur, MP 482002",
+        bannerSpec: "",
+        bannerTerms: "",
+
+        clientName: "Apex Precision Plastics Pvt. Ltd.",
+        clientPhone: "+91 98260 11223",
+        clientLocation: "Pithampur Industrial Area, MP",
+        refNo: "SP-2026/EPC/108",
+        proposalDate: "2026-12-19",
+        capacity: "150",
+        structureType: "Metal Shed",
+        inverterType: "String Inverter",
+        mapImage: "",
+        designImage: "",
+
+        autoGst: true,
+        basicCost: "4040404",
+        gstRate: "8.9",
+        gstAmount: "359596",
+        totalCost: "4400000",
+        commercialNotes: "The above system price includes design, supply, installation & commissioning (including structure material and labor). Offer is valid for 30 days from the date of this proposal. Capacity is subject to DISCOM feasibility approval.",
+        paymentTerms: "80% of the project cost payable as advance along with PO.\n20% payable upon installation and commissioning.",
+        bankName: "HDFC BANK LTD.",
+        accName: "SUNPEAK ENERGY PVT. LTD.",
+        accNo: "50200087654321",
+        ifsc: "HDFC0000412",
+        branch: "VIJAY NAGAR, INDORE",
+
+        roiTariff: "9",
+        roiDailyGen: "4",
+        roiEscalation: "2",
+        roiSubsidy: "78000",
+        paybackPeriod: "2.2 Years",
+        yearlyGen: "216000",
+        annualSavings: "1944000",
+        effectiveCost: "4322000",
+        treesSaved: "4977",
+        co2Reduction: "216",
+        billBefore: "2688000",
+        billAfter: "744000",
+
+        bom: [
+          {
+            title: "Solar PV Module",
+            desc: "TOPCon Bifacial / Half-Cut 10MBB Panel with 12-Year Product Warranty & 30-Year Linear Power Output Warranty.",
+            makeText: "Helios Tier-1",
+            logos: [makeSampleSvgLogo("HELIOS", "TIER-1 PV", "#15803d", "#ffffff")],
+            qty: "242",
+            uom: "Nos"
+          },
+          {
+            title: "Solar Grid Tie Inverter",
+            desc: "150 kW On-Grid String Inverter with 10-Year Onsite Warranty and Smart Wi-Fi Monitoring.",
+            makeText: "",
+            logos: [
+              makeSampleSvgLogo("VOLTGRID", "INVERTERS", "#0b5da8", "#ffffff"),
+              makeSampleSvgLogo("SOLARMAX", "POWER", "#b91c1c", "#ffffff")
+            ],
+            qty: "1",
+            uom: "Nos"
+          },
+          {
+            title: "Module Mounting Structure",
+            desc: "Hot-Dip Galvanized (GI) / Anodized Aluminum Rails & Clamps engineered for 150 km/h wind speed.",
+            makeText: "Branded GI",
+            logos: [],
+            qty: "As Required",
+            uom: "Lot"
+          },
+          {
+            title: "DC Distribution Box (DCDB)",
+            desc: "IP65 Outdoor Rated with DC Fuse, Type-II SPD & MC4 Connectors.",
+            makeText: "Standard IP65",
+            logos: [],
+            qty: "As per site",
+            uom: "Nos"
+          },
+          {
+            title: "AC Distribution Box (ACDB)",
+            desc: "Indoor/Outdoor Application with MCCB/ACB Switchgear & Surge Protection Device.",
+            makeText: "Standard",
+            logos: [],
+            qty: "As per site",
+            uom: "Nos"
+          },
+          {
+            title: "AC & DC Solar Cables",
+            desc: "UV-Resistant Tinned Copper 1C x 4 Sq.mm DC & Armored AC Cables.",
+            makeText: "CableMax",
+            logos: [makeSampleSvgLogo("CABLEMAX", "ISI CERTIFIED", "#dc2626", "#ffffff")],
+            qty: "As per site",
+            uom: "Mtr"
+          },
+          {
+            title: "Lightning Arrester & Earthing",
+            desc: "ESE Lightning Arrester (25m radius) with Copper-Bonded Earth Rods & 4 Sq.mm Earth Cable.",
+            makeText: "Standard",
+            logos: [],
+            qty: "1",
+            uom: "Set"
+          }
+        ],
+        meterNote: "Energy Meter, Net Meter and Main Switch / SFU — As per DISCOM standards with weatherproof meter box.",
+
+        timeline: [
+          { days: "7 Days", title: "Finalization of Design and Drawings" },
+          { days: "15 Days", title: "Engineering, Procurement & Supply" },
+          { days: "20 Days", title: "Solar Plant Installation" },
+          { days: "10 Days", title: "Commissioning and Testing" }
+        ],
+        ourScope: "Preparation of Engineering Drawings & Structural Design as per IS standards.\nSupply of Solar Modules, Inverters, Structures, Cables, and Balance of Plant.\nComplete mechanical & electrical installation of the solar power plant.\nInstallation of online remote monitoring system.\nTesting, commissioning, and synchronization with existing LT panel.",
+        customerScope: "Providing safe, locked storage space for materials during installation.\nProviding clear roof access, water, and construction power free of cost.\nApproval of engineering drawings within 7 days of submission.",
+
+        welcomeBody: "It has been a privilege to understand your energy requirements and craft a tailored commercial solar EPC solution for your facility. We are committed to delivering the highest level of engineering quality using Tier-1 components to ensure optimal generation for decades.\n\nOur certified installation teams take pride in precision workmanship—from structural mounting to final grid synchronization—backed by responsive after-sales support.\n\nWe look forward to partnering with you on this clean energy transition. Please review this proposal and share your feedback.",
+        signatoryTitle: "Authorized Signatory | +91 98765 43210",
+        clientCategories: [
+          {
+            name: "Projects >50KW Solar Systems",
+            items: "M/s Horizon Cold Storage, Indore - 120 kW On-Grid Solar Plant\nM/s Sterling Auto Components, Pithampur - 250 kW On-Grid Solar Plant\nM/s Greenfield University Campus - 180 kW On-Grid Solar Plant\nM/s Royal Packaging Industries - 90 kW On-Grid Solar Plant"
+          },
+          {
+            name: "Projects <50KW Solar Systems",
+            items: "M/s Grand Regency Hotel - 40 kW On-Grid Solar Plant\nM/s City Care Diagnostics - 25 kW On-Grid Solar Plant\nM/s Metro Automobiles Showroom - 20 kW On-Grid Solar Plant"
+          },
+          {
+            name: "Projects under Subsidy & Institutional Schemes",
+            items: "500 kW+ cumulative rooftop solar installations commissioned under MNRE & State Nodal Agency schemes."
+          }
+        ],
+        terms: "Packing and transportation charges to site are included in our scope.\nNormal civil foundation and earthing digging are in our scope.\nPrices quoted are firm and valid for 30 days from the date of this proposal.\nWater and construction power at site will be provided by the customer free of cost.\nSafe, covered, lockable storage for materials will be provided by the customer during execution.\nDelivery timeline: 3–4 weeks from technically and commercially cleared purchase order.\nForce Majeure: This quotation is subject to standard force majeure conditions.\nDISCOM liaisoning and net-metering coordination are included."
+      };
+    }
+
+    const STORAGE_KEY = "whitelabel_solar_proposal_v2";
+    let state = loadState();
+    let currentZoom = "fit";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...structuredClone(EMPTY_STATE), ...parsed };
+        }
+      } catch (e) {
+        console.warn("Could not load state:", e);
+      }
+      return structuredClone(EMPTY_STATE);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast("Storage full! Consider using smaller logo images.");
+      }
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatINR(val, decimals = 0) {
+      if (val === "" || val === null || val === undefined || isNaN(Number(val))) return "";
+      return Number(val).toLocaleString("en-IN", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatDateIN(iso) {
+      if (!iso) return "";
+      const p = iso.split("-");
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    // Blueprint placeholder helper: shows subtle [Label] in preview, hides in print/PDF export
+    function valOrPh(val, label) {
+      if (val !== "" && val !== null && val !== undefined) return esc(val);
+      return `<span class="blueprint-ph">[${esc(label)}]</span>`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      document.getElementById("toast-text").textContent = msg;
+      t.classList.remove("translate-y-20", "opacity-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add("translate-y-20", "opacity-0"), 2800);
+    }
+
+    /**
+     * Compress uploaded images via Canvas to keep localStorage fast & reliable
+     */
+    function compressImageFile(file, maxW = 900, maxH = 600) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = ev => {
+          const dataUrl = ev.target.result;
+          // Preserve SVGs directly without rasterizing
+          if (file.type === "image/svg+xml") {
+            return resolve(dataUrl);
+          }
+          const img = new Image();
+          img.onerror = () => resolve(dataUrl);
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxW || h > maxH) {
+              const ratio = Math.min(maxW / w, maxH / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const outType = file.type === "image/png" ? "image/png" : "image/jpeg";
+            resolve(canvas.toDataURL(outType, 0.85));
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function applyThemeColors() {
+      document.documentElement.style.setProperty("--brand-primary", state.primaryColor || "#0b5da8");
+      document.documentElement.style.setProperty("--brand-accent", state.accentColor || "#f59e0b");
+      const hp = document.getElementById("hex-primary");
+      const ha = document.getElementById("hex-accent");
+      if (hp) hp.textContent = state.primaryColor || "#0b5da8";
+      if (ha) ha.textContent = state.accentColor || "#f59e0b";
+    }
+
+    function renderCompanyLogoBlock(size = "md") {
+      const hCls = size === "lg" ? "max-h-20 max-w-[260px]" : size === "sm" ? "max-h-10 max-w-[160px]" : "max-h-14 max-w-[200px]";
+      if (state.companyLogo) {
+        return `
+          <div class="inline-flex flex-col ${size === "lg" ? "items-center" : "items-start"}">
+            <img src="${state.companyLogo}" alt="Company Logo" class="${hCls} w-auto object-contain" />
+            ${state.companyTagline ? `<span class="text-[10px] font-bold text-slate-600 mt-1 tracking-wide">${esc(state.companyTagline)}</span>` : ""}
+          </div>
+        `;
+      }
+      if (state.companyName) {
+        const txtSize = size === "lg" ? "text-3xl" : size === "sm" ? "text-base" : "text-xl";
+        return `
+          <div class="inline-flex flex-col leading-tight">
+            <span class="${txtSize} font-black tracking-tight" style="color: var(--brand-primary);">${esc(state.companyName)}</span>
+            ${state.companyTagline ? `<span class="text-[10px] font-bold text-slate-600 mt-0.5">${esc(state.companyTagline)}</span>` : ""}
+          </div>
+        `;
+      }
+      return `<div class="blueprint-ph">[Upload Company Logo / Name]</div>`;
+    }
+
+    function renderPageHeader(title) {
+      return `
+        <div class="px-10 pt-7 pb-3 flex items-center justify-between border-b-2 shrink-0" style="border-color: var(--brand-primary);">
+          <h2 class="text-2xl font-extrabold text-[#0a2540] tracking-tight">${esc(title)}</h2>
+          <div class="text-right">${renderCompanyLogoBlock("sm")}</div>
+        </div>
+      `;
+    }
+
+    function renderPageFooter(num) {
+      return `
+        <div class="mt-auto px-10 py-2.5 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500 bg-slate-50 shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold" style="color: var(--brand-primary);">${valOrPh(state.companyName, "Company Name")}</span>
+            ${state.refNo ? `<span>&bull; Ref: ${esc(state.refNo)}</span>` : ""}
+          </div>
+          <div class="flex items-center gap-3">
+            <span>${state.companyWebsite ? esc(state.companyWebsite) : ""}</span>
+            <span class="font-bold text-slate-700">Page ${num} of 10</span>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * 25-Year Dual-Bar SVG Savings Chart (Page 5)
+     */
+    function renderSavingsChartSVG() {
+      const bBefore = Number(state.billBefore) || 0;
+      const bAfter = Number(state.billAfter) || 0;
+      const escRate = (Number(state.roiEscalation) || 2) / 100;
+
+      if (bBefore <= 0 && bAfter <= 0) {
+        return `
+          <div class="blueprint-box h-56">
+            <div class="text-sm font-bold text-slate-600">[25-Year Electricity Bill Savings Chart]</div>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm">Enter Plant Capacity &amp; click "Calculate KPIs &amp; Chart" in Tab 4 (Savings &amp; Chart) to generate the 25-year comparison bars.</p>
+          </div>
+        `;
+      }
+
+      const years = [];
+      let maxVal = 0;
+      for (let y = 1; y <= 25; y++) {
+        const f = Math.pow(1 + escRate, y - 1);
+        const bef = Math.round(bBefore * f);
+        const aft = Math.round(bAfter * f);
+        if (bef > maxVal) maxVal = bef;
+        if (aft > maxVal) maxVal = aft;
+        years.push({ y, bef, aft });
+      }
+
+      const yMax = Math.ceil(maxVal / 500000) * 500000 || 1000000;
+      const W = 680, H = 285, pL = 62, pR = 14, pT = 26, pB = 34;
+      const pW = W - pL - pR, pH = H - pT - pB;
+
+      let grid = "";
+      for (let i = 0; i <= 5; i++) {
+        const v = Math.round((yMax / 5) * i);
+        const yPos = pT + pH - (i / 5) * pH;
+        const lbl = v === 0 ? "0" : (v >= 100000 ? (v / 100000).toFixed(1).replace(/\.0$/, "") + "L" : formatINR(v));
+        grid += `
+          <line x1="${pL}" y1="${yPos}" x2="${W - pR}" y2="${yPos}" stroke="#e2e8f0" stroke-width="1" />
+          <text x="${pL - 8}" y="${yPos + 3.5}" text-anchor="end" font-size="9.5" fill="#64748b" font-weight="600">₹${lbl}</text>
+        `;
+      }
+
+      const gW = pW / 25;
+      const bW = Math.max(4, gW * 0.36);
+      let bars = "";
+      years.forEach((d, idx) => {
+        const gx = pL + idx * gW + gW * 0.12;
+        const h1 = (d.bef / yMax) * pH;
+        const h2 = (d.aft / yMax) * pH;
+        bars += `
+          <rect x="${gx.toFixed(1)}" y="${(pT + pH - h1).toFixed(1)}" width="${bW.toFixed(1)}" height="${h1.toFixed(1)}" fill="${state.primaryColor || '#0b5da8'}" rx="1.5" />
+          <rect x="${(gx + bW + 1.2).toFixed(1)}" y="${(pT + pH - h2).toFixed(1)}" width="${bW.toFixed(1)}" height="${h2.toFixed(1)}" fill="#e13b4a" rx="1.5" />
+          <text x="${(gx + bW).toFixed(1)}" y="${H - 14}" text-anchor="middle" font-size="8.5" fill="#475569" font-weight="600">${d.y}</text>
+        `;
+      });
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+          <rect x="${pL + 100}" y="4" width="14" height="9" fill="${state.primaryColor || '#0b5da8'}" rx="2" />
+          <text x="${pL + 119}" y="12" font-size="10.5" fill="#1e293b" font-weight="600">Electricity Bill before solar</text>
+          <rect x="${pL + 305}" y="4" width="14" height="9" fill="#e13b4a" rx="2" />
+          <text x="${pL + 324}" y="12" font-size="10.5" fill="#1e293b" font-weight="600">Electricity Bill after solar</text>
+          ${grid}
+          ${bars}
+          <text x="${pL + pW / 2}" y="${H - 2}" text-anchor="middle" font-size="10" fill="#0a2540" font-weight="700">Years (1 to 25)</text>
+        </svg>
+      `;
+    }
+
+    /**
+     * 4-Step Winding S-Curve Timeline SVG (Page 7)
+     */
+    function renderTimelineSVG() {
+      const colors = ["#f97316", "#7c3aed", state.primaryColor || "#0b5da8", "#eab308"];
+      const positions = [
+        { x: 105, py: 152, bx: 15, by: 10 },
+        { x: 270, py: 138, bx: 185, by: 10 },
+        { x: 435, py: 156, bx: 355, by: 10 },
+        { x: 600, py: 115, bx: 525, by: 10 }
+      ];
+
+      return `
+        <svg viewBox="0 0 700 215" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 40 165 C 120 165, 130 120, 210 120 C 290 120, 300 170, 380 170 C 460 170, 470 115, 550 115 L 650 115"
+                fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round" />
+          <path d="M 40 165 C 120 165, 130 120, 210 120" fill="none" stroke="${colors[0]}" stroke-width="12" stroke-linecap="round" />
+          <path d="M 210 120 C 290 120, 300 170, 380 170" fill="none" stroke="${colors[1]}" stroke-width="12" stroke-linecap="round" />
+          <path d="M 380 170 C 460 170, 470 115, 550 115" fill="none" stroke="${colors[2]}" stroke-width="12" stroke-linecap="round" />
+          <path d="M 550 115 L 650 115" fill="none" stroke="${colors[3]}" stroke-width="12" stroke-linecap="round" />
+
+          ${positions.map((pos, i) => {
+            const st = state.timeline[i] || { days: "", title: "" };
+            const daysText = st.days || `Stage ${i + 1}`;
+            const titleText = st.title || `[Phase ${i + 1} Description]`;
+            return `
+              <line x1="${pos.x}" y1="92" x2="${pos.x}" y2="${pos.py - 16}" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3,3" />
+              <circle cx="${pos.x}" cy="${pos.py}" r="16" fill="#0a2540" stroke="#ffffff" stroke-width="3" />
+              <text x="${pos.x}" y="${pos.py + 5}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">${i + 1}</text>
+              <rect x="${pos.bx}" y="${pos.by}" width="160" height="82" rx="10" fill="#ffffff" stroke="#0a2540" stroke-width="1.6" />
+              <rect x="${pos.bx}" y="${pos.by}" width="160" height="24" rx="8" fill="${colors[i]}" />
+              <text x="${pos.bx + 80}" y="${pos.by + 16}" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="800">${esc(daysText)}</text>
+              <foreignObject x="${pos.bx + 8}" y="${pos.by + 28}" width="144" height="50">
+                <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:10.5px; line-height:1.25; color:${st.title ? '#1e293b' : '#94a3b8'}; text-align:center; font-weight:600; display:flex; align-items:center; justify-content:center; height:100%;">
+                  ${esc(titleText)}
+                </div>
+              </foreignObject>
+            `;
+          }).join("")}
+        </svg>
+      `;
+    }
+
+    /**
+     * MASTER 10-PAGE A4 RENDERER
+     */
+    function renderAllPages() {
+      applyThemeColors();
+      const discomLines = (state.discomRegs || "").split("\n").map(s => s.trim()).filter(Boolean);
+      const payLines = (state.paymentTerms || "").split("\n").map(s => s.trim()).filter(Boolean);
+      const ourScopeLines = (state.ourScope || "").split("\n").map(s => s.trim()).filter(Boolean);
+      const custScopeLines = (state.customerScope || "").split("\n").map(s => s.trim()).filter(Boolean);
+      const termLines = (state.terms || "").split("\n").map(s => s.trim()).filter(Boolean);
+      const welcomeParas = (state.welcomeBody || "").split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+
+      const pageLabels = [
+        "Page 1 of 10 — Cover Page",
+        "Page 2 of 10 — Welcome Letter",
+        "Page 3 of 10 — Project Specifications",
+        "Page 4 of 10 — Commercial Offer",
+        "Page 5 of 10 — Solar Savings & 25-Year Chart",
+        "Page 6 of 10 — Bill of Material (BOM)",
+        "Page 7 of 10 — Project Timeline & Scope of Work",
+        "Page 8 of 10 — Reputed Clients / Projects Overview",
+        "Page 9 of 10 — Solar Terms & Conditions",
+        "Page 10 of 10 — Thank You Page"
+      ];
+
+      const pagesHTML = [
+        /* ==================== PAGE 1: COVER PAGE ==================== */
+        `
+        <div class="a4-page" data-page-num="1">
+          <!-- Top Vendor Registration Strip -->
+          <div class="bg-[#0a2540] text-white px-10 py-4 flex items-center justify-between shrink-0">
+            <div>
+              <p class="text-[10px] uppercase tracking-widest font-bold mb-1" style="color: var(--brand-accent);">Vendor Registration</p>
+              <div class="space-y-0.5 text-[11px] text-sky-50">
+                ${discomLines.length
+                  ? discomLines.map(l => `<div>${esc(l)}</div>`).join("")
+                  : `<span class="blueprint-ph">[DISCOM / Vendor Registration IDs]</span>`}
+              </div>
+            </div>
+            <div class="bg-white/10 border border-white/20 rounded-xl px-4 py-2 text-right">
+              <div class="text-[10px] uppercase tracking-wider text-sky-200 font-semibold">Proposal Ref</div>
+              <div class="text-sm font-extrabold">${valOrPh(state.refNo, "Ref No.")}</div>
+              <div class="text-xs text-sky-200 mt-0.5">${state.proposalDate ? formatDateIN(state.proposalDate) : `<span class="blueprint-ph">[Date]</span>`}</div>
+            </div>
+          </div>
+
+          <!-- Main Cover Body -->
+          <div class="flex-1 px-10 py-9 flex flex-col justify-between bg-gradient-to-br from-slate-50 via-white to-sky-50/70 relative">
+            <!-- Top Row: Company Logo + Partner Badge -->
+            <div class="flex items-start justify-between gap-4">
+              <div>${renderCompanyLogoBlock("lg")}</div>
+              <div class="text-right">
+                ${state.partnerLogo
+                  ? `<div class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-xs inline-flex flex-col items-end">
+                       <img src="${state.partnerLogo}" alt="Partner Logo" class="max-h-12 max-w-[160px] object-contain" />
+                       ${state.partnerLabel ? `<span class="text-[10px] font-bold text-slate-700 mt-1">${esc(state.partnerLabel)}</span>` : ""}
+                     </div>`
+                  : `<div class="blueprint-ph">[Authorised Channel Partner Logo]</div>`
+                }
+              </div>
+            </div>
+
+            <!-- Hero Capacity & Client Card -->
+            <div class="my-auto">
+              <div class="inline-block text-white px-5 py-2 rounded-t-xl text-xs font-extrabold uppercase tracking-widest" style="background-color: var(--brand-primary);">
+                Commercial Solar EPC Proposal
+              </div>
+              <div class="bg-[#0a2540] text-white p-8 rounded-b-2xl rounded-tr-2xl shadow-xl border-l-8" style="border-left-color: var(--brand-accent);">
+                <div class="text-6xl font-black tracking-tight leading-none">
+                  ${state.capacity ? `${esc(state.capacity)} <span class="text-3xl font-bold text-sky-300">kWp</span>` : `<span class="blueprint-ph text-2xl">[Capacity kWp]</span>`}
+                </div>
+                <div class="text-2xl font-extrabold tracking-wide text-sky-100 mt-2 uppercase">SOLAR PROPOSAL</div>
+                <div class="h-px bg-white/20 my-6"></div>
+                <div class="text-xs uppercase tracking-widest text-sky-300 font-semibold">For,</div>
+                <div class="text-2xl font-extrabold text-white mt-1">${valOrPh(state.clientName, "Client / Organization Name")}</div>
+                <div class="flex flex-wrap items-center gap-6 mt-3 text-sm text-sky-100">
+                  <span><strong class="text-sky-300">Phone:</strong> ${valOrPh(state.clientPhone, "Client Phone")}</span>
+                  <span><strong class="text-sky-300">Location:</strong> ${valOrPh(state.clientLocation, "Site City / Location")}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Contact Info Footer Block -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <div class="text-xs font-extrabold uppercase tracking-wider mb-3 border-b border-slate-100 pb-1.5" style="color: var(--brand-primary);">
+                Contact Details
+              </div>
+              <div class="grid grid-cols-2 gap-4 text-[11px] text-slate-700">
+                <div class="space-y-1.5">
+                  <div><strong class="text-[#0a2540]">Phone:</strong> ${valOrPh(state.companyPhone, "Company Phone")}</div>
+                  <div><strong class="text-[#0a2540]">Website:</strong> ${valOrPh(state.companyWebsite, "Website")}</div>
+                  <div><strong class="text-[#0a2540]">Email:</strong> ${valOrPh(state.companyEmail, "Official Email")}</div>
+                </div>
+                <div class="space-y-1.5">
+                  <div><strong class="text-[#0a2540]">Head Office:</strong> ${valOrPh(state.headOffice, "Head Office Address")}</div>
+                  ${state.branchOffice ? `<div><strong class="text-[#0a2540]">Branch Office:</strong> ${esc(state.branchOffice)}</div>` : ""}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        `,
+
+        /* ==================== PAGE 2: WELCOME LETTER ==================== */
+        `
+        <div class="a4-page" data-page-num="2">
+          ${renderPageHeader("Welcome")}
+          <div class="px-12 py-10 flex-1 flex flex-col justify-between">
+            <div class="space-y-6">
+              <h3 class="text-2xl font-extrabold text-[#0a2540]">
+                Hello ${valOrPh(state.clientName, "Client Name")},
+              </h3>
+
+              <div class="space-y-4 text-[14px] leading-relaxed text-slate-700">
+                ${welcomeParas.length
+                  ? welcomeParas.map(p => `<p>${esc(p)}</p>`).join("")
+                  : `<div class="blueprint-box py-10">
+                       <div class="text-sm font-bold">[Welcome Letter Body]</div>
+                       <p class="text-xs mt-1">Go to Tab 7 (Clients &amp; T&amp;C) to write your welcome letter or click "Insert Standard Solar Welcome Copy".</p>
+                     </div>`
+                }
+              </div>
+
+              <div class="pt-8">
+                <p class="text-sm text-slate-600">Best regards,</p>
+                <p class="text-lg font-extrabold text-[#0a2540] mt-1 uppercase">${valOrPh(state.companyName, "Company Name")}</p>
+                <p class="text-xs text-slate-500 mt-0.5">${state.signatoryTitle ? esc(state.signatoryTitle) : (state.companyPhone ? esc(state.companyPhone) : `<span class="blueprint-ph">[Signatory Title / Phone]</span>`)}</p>
+              </div>
+            </div>
+          </div>
+          ${renderPageFooter(2)}
+        </div>
+        `,
+
+        /* ==================== PAGE 3: PROJECT SPECIFICATIONS ==================== */
+        `
+        <div class="a4-page" data-page-num="3">
+          <!-- Top Solar Banner -->
+          <div class="relative h-36 px-10 flex items-center justify-between overflow-hidden shrink-0" style="background: linear-gradient(120deg, #0a2540 0%, var(--brand-primary) 100%);">
+            ${state.bannerSpec
+              ? `<img src="${state.bannerSpec}" alt="Solar Banner" class="absolute inset-0 w-full h-full object-cover opacity-45" />`
+              : `<svg class="absolute inset-0 w-full h-full opacity-15" viewBox="0 0 800 180" preserveAspectRatio="none">
+                   <g stroke="#ffffff" stroke-width="1.5">
+                     <line x1="0" y1="45" x2="800" y2="45"/><line x1="0" y1="90" x2="800" y2="90"/><line x1="0" y1="135" x2="800" y2="135"/>
+                     <line x1="100" y1="0" x2="100" y2="180"/><line x1="250" y1="0" x2="250" y2="180"/><line x1="400" y1="0" x2="400" y2="180"/><line x1="550" y1="0" x2="550" y2="180"/><line x1="700" y1="0" x2="700" y2="180"/>
+                   </g>
+                 </svg>`
+            }
+            <div class="relative z-10 text-white">
+              <p class="text-[11px] uppercase tracking-widest text-sky-200 font-bold">Technical Overview</p>
+              <h2 class="text-3xl font-black tracking-tight mt-0.5">Project Specifications</h2>
+            </div>
+            <div class="relative z-10 bg-white/95 rounded-xl px-3.5 py-2 shadow-md">
+              ${renderCompanyLogoBlock("sm")}
+            </div>
+          </div>
+
+          <div class="px-10 py-5 flex-1 flex flex-col gap-4">
+            <!-- 3 Spec Cards -->
+            <div class="grid grid-cols-3 gap-3.5">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Plant Capacity</div>
+                <div class="text-xl font-black mt-1" style="color: var(--brand-primary);">${state.capacity ? `${esc(state.capacity)} KW` : `<span class="blueprint-ph">[Capacity]</span>`}</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Structure Type</div>
+                <div class="text-lg font-extrabold text-[#0a2540] mt-1">${valOrPh(state.structureType, "Structure Type")}</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Inverter Details</div>
+                <div class="text-lg font-extrabold text-[#0a2540] mt-1">${valOrPh(state.inverterType, "Inverter Details")}</div>
+              </div>
+            </div>
+
+            <!-- Project Location Map -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden flex flex-col h-44">
+              <div class="bg-[#0a2540] text-white px-4 py-1.5 flex items-center justify-between text-xs font-bold shrink-0">
+                <span>Project Location</span>
+                <span class="text-sky-300">${valOrPh(state.clientLocation, "Site Location")}</span>
+              </div>
+              <div class="flex-1 bg-slate-50 flex items-center justify-center overflow-hidden p-2">
+                ${state.mapImage
+                  ? `<img src="${state.mapImage}" alt="Project Location Map" class="w-full h-full object-cover rounded-lg" />`
+                  : `<div class="blueprint-box w-full h-full">
+                       <div class="text-xs font-bold">[Project Location Map Screenshot]</div>
+                       <p class="text-[10px] mt-0.5">Upload in Tab 2 (Client &amp; Specs)</p>
+                     </div>`
+                }
+              </div>
+            </div>
+
+            <!-- 3D Design Preview -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden flex flex-col flex-1">
+              <div class="bg-slate-800 text-white px-4 py-1.5 flex items-center justify-between text-xs font-bold shrink-0">
+                <span>Interactive 3D Solar Plant Design</span>
+                <span class="text-[10px] px-2 py-0.5 rounded" style="background-color: var(--brand-primary);">3D LAYOUT</span>
+              </div>
+              <div class="flex-1 bg-slate-50 flex items-center justify-center overflow-hidden p-2">
+                ${state.designImage
+                  ? `<img src="${state.designImage}" alt="3D Plant Design" class="max-w-full max-h-full object-contain rounded-lg" />`
+                  : `<div class="blueprint-box w-full h-full">
+                       <div class="text-xs font-bold">[3D Solar Plant Design Image]</div>
+                       <p class="text-[10px] mt-0.5">Upload in Tab 2 (Client &amp; Specs)</p>
+                     </div>`
+                }
+              </div>
+            </div>
+
+            <!-- Bottom Partner Badge -->
+            ${state.partnerLogo ? `
+              <div class="flex items-center justify-end gap-2 pt-1">
+                <span class="text-[10px] font-bold text-slate-500 uppercase">${esc(state.partnerLabel || "Authorised Channel Partner")}</span>
+                <img src="${state.partnerLogo}" alt="Partner" class="h-8 object-contain" />
+              </div>
+            ` : ""}
+          </div>
+          ${renderPageFooter(3)}
+        </div>
+        `,
+
+        /* ==================== PAGE 4: COMMERCIAL OFFER ==================== */
+        `
+        <div class="a4-page" data-page-num="4">
+          ${renderPageHeader("Commercial Offer")}
+          <div class="px-10 py-6 flex-1 flex flex-col gap-5">
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Price quote for total EPC services for <strong>${state.capacity ? `${esc(state.capacity)} KW` : `[Capacity]`} Solar PV plant</strong> as per the mentioned scope of work on turnkey basis as below:
+            </p>
+
+            <!-- Pricing Table -->
+            <div class="rounded-xl overflow-hidden border border-slate-200">
+              <table class="w-full text-sm border-collapse">
+                <thead>
+                  <tr class="bg-[#0a2540] text-white">
+                    <th class="text-left py-3 px-5 font-bold">Description</th>
+                    <th class="text-right py-3 px-5 font-bold">Price (in INR ₹)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  <tr class="bg-white">
+                    <td class="py-3.5 px-5 font-semibold text-slate-700">Plant Capacity</td>
+                    <td class="py-3.5 px-5 text-right font-bold text-[#0a2540]">${state.capacity ? `${esc(state.capacity)} KW` : `<span class="blueprint-ph">[Capacity]</span>`}</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="py-3.5 px-5 font-semibold text-slate-700">Basic System Cost</td>
+                    <td class="py-3.5 px-5 text-right font-semibold text-slate-800">${state.basicCost !== "" ? `₹ ${formatINR(state.basicCost, 2)}` : `<span class="blueprint-ph">[Basic Cost]</span>`}</td>
+                  </tr>
+                  <tr class="bg-white">
+                    <td class="py-3.5 px-5 font-semibold text-slate-700">Tax GST (${state.gstRate !== "" ? `${esc(state.gstRate)}%` : `--%`})</td>
+                    <td class="py-3.5 px-5 text-right font-semibold text-slate-800">${state.gstAmount !== "" ? `₹ ${formatINR(state.gstAmount, 0)}` : `<span class="blueprint-ph">[GST Amount]</span>`}</td>
+                  </tr>
+                  <tr class="text-white" style="background-color: var(--brand-primary);">
+                    <td class="py-4 px-5 font-extrabold text-base">Total Project Cost</td>
+                    <td class="py-4 px-5 text-right font-black text-lg">${state.totalCost !== "" ? `₹ ${formatINR(state.totalCost, 0)}` : `<span class="blueprint-ph bg-white/20 text-white border-white/40">[Total Cost]</span>`}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Commercial Notes -->
+            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-4 text-xs text-slate-700 leading-relaxed">
+              <div class="font-extrabold text-amber-900 mb-1">Notes:</div>
+              ${state.commercialNotes ? esc(state.commercialNotes) : `<span class="blueprint-ph">[Commercial Notes: Validity, Roof Type, DISCOM Feasibility]</span>`}
+            </div>
+
+            <!-- Payment Terms -->
+            <div class="border border-slate-200 rounded-xl p-4 bg-white">
+              <h3 class="text-sm font-extrabold text-[#0a2540] mb-2">Payment Terms</h3>
+              ${payLines.length
+                ? `<ul class="list-disc pl-5 space-y-1 text-xs text-slate-700">${payLines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>`
+                : `<span class="blueprint-ph">[Payment Terms — Add in Tab 3]</span>`
+              }
+            </div>
+
+            <!-- Bank Details -->
+            <div class="border-2 rounded-xl p-4 bg-slate-50" style="border-color: var(--brand-primary);">
+              <h3 class="text-sm font-extrabold mb-2" style="color: var(--brand-primary);">Payment &amp; Bank Details</h3>
+              <div class="grid grid-cols-2 gap-y-1.5 gap-x-4 text-xs">
+                <div><span class="text-slate-500 font-semibold">BANK NAME:</span> <strong class="text-[#0a2540]">${valOrPh(state.bankName, "Bank Name")}</strong></div>
+                <div><span class="text-slate-500 font-semibold">ACCOUNT NAME:</span> <strong class="text-[#0a2540]">${valOrPh(state.accName, "Account Name")}</strong></div>
+                <div><span class="text-slate-500 font-semibold">ACCOUNT NO.:</span> <strong class="text-[#0a2540]">${valOrPh(state.accNo, "Account No.")}</strong></div>
+                <div><span class="text-slate-500 font-semibold">IFSC CODE:</span> <strong class="text-[#0a2540]">${valOrPh(state.ifsc, "IFSC Code")}</strong></div>
+                <div class="col-span-2"><span class="text-slate-500 font-semibold">BRANCH:</span> <strong class="text-[#0a2540]">${valOrPh(state.branch, "Branch")}</strong></div>
+              </div>
+            </div>
+          </div>
+          ${renderPageFooter(4)}
+        </div>
+        `,
+
+        /* ==================== PAGE 5: SOLAR SAVINGS & 25-YEAR CHART ==================== */
+        `
+        <div class="a4-page" data-page-num="5">
+          ${renderPageHeader("Solar Savings")}
+          <div class="px-10 py-6 flex-1 flex flex-col gap-5">
+            <!-- 6 KPI Cards -->
+            <div class="grid grid-cols-3 gap-3.5">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Payback Period</div>
+                <div class="text-xl font-black mt-1" style="color: var(--brand-primary);">${valOrPh(state.paybackPeriod, "Years")}</div>
+              </div>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Trees Saved</div>
+                <div class="text-xl font-black text-emerald-800 mt-1">${state.treesSaved !== "" ? formatINR(state.treesSaved) : `<span class="blueprint-ph">[Trees]</span>`}</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Avg Yearly Generation</div>
+                <div class="text-xl font-black text-[#0a2540] mt-1">${state.yearlyGen !== "" ? `${formatINR(state.yearlyGen)} <span class="text-xs font-bold">Units</span>` : `<span class="blueprint-ph">[Units]</span>`}</div>
+              </div>
+              <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-sky-800">CO₂ Reduction</div>
+                <div class="text-xl font-black text-sky-900 mt-1">${state.co2Reduction !== "" ? `${formatINR(state.co2Reduction)} <span class="text-xs font-bold">Tonnes</span>` : `<span class="blueprint-ph">[Tonnes]</span>`}</div>
+              </div>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Avg Annual Savings</div>
+                <div class="text-xl font-black text-emerald-700 mt-1">${state.annualSavings !== "" ? `₹ ${formatINR(state.annualSavings)}` : `<span class="blueprint-ph">[₹ Savings]</span>`}</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Effective Project Cost</div>
+                <div class="text-xl font-black text-[#0a2540] mt-1">${state.effectiveCost !== "" ? `₹ ${formatINR(state.effectiveCost)}` : `<span class="blueprint-ph">[₹ Cost]</span>`}</div>
+              </div>
+            </div>
+
+            <!-- 25-Year Chart Card -->
+            <div class="border border-slate-200 rounded-2xl p-4 bg-white flex-1 flex flex-col justify-between">
+              <div class="text-center mb-2">
+                <h3 class="text-base font-extrabold text-[#0a2540]">Graphical Representation of Your Savings</h3>
+                <p class="text-[11px] text-slate-500">25-Year Electricity Bill Before Solar vs After Solar (in Rupees)</p>
+              </div>
+              <div class="my-auto">${renderSavingsChartSVG()}</div>
+              <div class="mt-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-[11px] text-slate-600 text-center">
+                Electricity rates have increased by 6–8% historically. We have conservatively considered <strong>${state.roiEscalation || "2"}% yearly escalation</strong>.
+              </div>
+            </div>
+          </div>
+          ${renderPageFooter(5)}
+        </div>
+        `,
+
+        /* ==================== PAGE 6: BILL OF MATERIAL (BOM) ==================== */
+        `
+        <div class="a4-page" data-page-num="6">
+          ${renderPageHeader("Bill of Material")}
+          <div class="px-10 py-5 flex-1 flex flex-col justify-between gap-4">
+            ${state.bom.length
+              ? `<div class="rounded-xl overflow-hidden border border-slate-200">
+                   <table class="w-full text-[11px] border-collapse">
+                     <thead>
+                       <tr class="bg-[#0a2540] text-white">
+                         <th class="text-left py-2.5 px-3 font-bold w-[46%]">Item Description</th>
+                         <th class="text-center py-2.5 px-3 font-bold w-[32%]">Make</th>
+                         <th class="text-center py-2.5 px-2 font-bold w-[12%]">Qty</th>
+                         <th class="text-center py-2.5 px-2 font-bold w-[10%]">UoM</th>
+                       </tr>
+                     </thead>
+                     <tbody class="divide-y divide-slate-200">
+                       ${state.bom.map((row, i) => `
+                         <tr class="${i % 2 === 0 ? "bg-white" : "bg-slate-50/70"}">
+                           <td class="py-2 px-3 align-top">
+                             <div class="font-bold text-[#0a2540]">${valOrPh(row.title, "Component Title")}</div>
+                             ${row.desc ? `<div class="text-[10px] text-slate-600 leading-snug mt-0.5">${esc(row.desc)}</div>` : ""}
+                           </td>
+                           <td class="py-2 px-2 align-middle text-center">
+                             <div class="flex flex-wrap items-center justify-center gap-1.5">
+                               ${(row.logos || []).map(src => `<img src="${src}" alt="Brand" class="h-7 max-w-[78px] object-contain" />`).join("")}
+                             </div>
+                             ${row.makeText ? `<div class="text-[10px] font-bold mt-0.5" style="color: var(--brand-primary);">${esc(row.makeText)}</div>` : ""}
+                             ${(!row.logos?.length && !row.makeText) ? `<span class="blueprint-ph">[Brand Logo / Make]</span>` : ""}
+                           </td>
+                           <td class="py-2 px-2 align-middle text-center font-bold text-slate-800">${valOrPh(row.qty, "Qty")}</td>
+                           <td class="py-2 px-2 align-middle text-center text-slate-600">${valOrPh(row.uom, "UoM")}</td>
+                         </tr>
+                       `).join("")}
+                     </tbody>
+                   </table>
+                 </div>`
+              : `<div class="blueprint-box flex-1">
+                   <div class="text-sm font-bold">[Bill of Material Table]</div>
+                   <p class="text-xs mt-1 max-w-md">Go to Tab 5 (BOM &amp; Logos) to add components or click "Insert Standard Solar BOM Template", then upload equipment brand logos for each row.</p>
+                 </div>`
+            }
+
+            <!-- Meter / SFU Highlight Bar -->
+            <div class="bg-slate-50 border-l-4 rounded-r-xl p-3.5 text-xs text-slate-700 leading-relaxed" style="border-left-color: var(--brand-primary);">
+              <div class="font-extrabold text-[#0a2540] mb-0.5">Energy Meter, Net Meter and Main Switch / SFU</div>
+              <div>${state.meterNote ? esc(state.meterNote) : `<span class="blueprint-ph">[Energy Meter / Net Meter Standard Note]</span>`}</div>
+            </div>
+          </div>
+          ${renderPageFooter(6)}
+        </div>
+        `,
+
+        /* ==================== PAGE 7: PROJECT TIMELINE & SCOPE ==================== */
+        `
+        <div class="a4-page" data-page-num="7">
+          ${renderPageHeader("Project Timeline")}
+          <div class="px-10 py-5 flex-1 flex flex-col gap-4">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+              ${renderTimelineSVG()}
+            </div>
+
+            <div class="space-y-3.5">
+              <div class="border border-slate-200 rounded-xl p-4 bg-white">
+                <h3 class="text-sm font-extrabold uppercase tracking-wide mb-2" style="color: var(--brand-primary);">Our Scope</h3>
+                ${ourScopeLines.length
+                  ? `<ol class="list-decimal pl-5 space-y-1 text-xs text-slate-700 leading-relaxed">${ourScopeLines.map(l => `<li>${esc(l)}</li>`).join("")}</ol>`
+                  : `<span class="blueprint-ph">[Our Scope Items — Add in Tab 6]</span>`
+                }
+              </div>
+
+              <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+                <h3 class="text-sm font-extrabold text-[#0a2540] uppercase tracking-wide mb-2">Customer Scope</h3>
+                ${custScopeLines.length
+                  ? `<ol class="list-decimal pl-5 space-y-1 text-xs text-slate-700 leading-relaxed">${custScopeLines.map(l => `<li>${esc(l)}</li>`).join("")}</ol>`
+                  : `<span class="blueprint-ph">[Customer Scope Items — Add in Tab 6]</span>`
+                }
+              </div>
+            </div>
+          </div>
+          ${renderPageFooter(7)}
+        </div>
+        `,
+
+        /* ==================== PAGE 8: REPUTED CLIENTS ==================== */
+        `
+        <div class="a4-page" data-page-num="8">
+          ${renderPageHeader("Reputed Clients — Projects Overview")}
+          <div class="px-10 py-5 flex-1 flex flex-col gap-4">
+            ${state.clientCategories.map((cat, idx) => {
+              const items = (cat.items || "").split("\n").map(s => s.trim()).filter(Boolean);
+              const badgeColors = [state.primaryColor || "#0b5da8", "#0a2540", "#15803d"];
+              return `
+                <div class="border border-slate-200 rounded-xl p-4 bg-white">
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-white inline-block px-3 py-1 rounded-md mb-2.5" style="background-color: ${badgeColors[idx % 3]};">
+                    ${cat.name ? esc(cat.name) : `Category ${idx + 1} (e.g., Projects >50kW)`}
+                  </h3>
+                  ${items.length
+                    ? `<ul class="list-disc pl-5 space-y-1 text-[11px] text-slate-700">${items.map(it => `<li>${esc(it)}</li>`).join("")}</ul>`
+                    : `<div><span class="blueprint-ph">[Add Past Client Projects in Tab 7]</span></div>`
+                  }
+                </div>
+              `;
+            }).join("")}
+          </div>
+          ${renderPageFooter(8)}
+        </div>
+        `,
+
+        /* ==================== PAGE 9: TERMS & CONDITIONS ==================== */
+        `
+        <div class="a4-page" data-page-num="9">
+          <div class="relative h-36 px-10 flex items-center justify-between overflow-hidden shrink-0" style="background: linear-gradient(120deg, #0a2540 0%, var(--brand-primary) 100%);">
+            ${state.bannerTerms ? `<img src="${state.bannerTerms}" alt="Terms Banner" class="absolute inset-0 w-full h-full object-cover opacity-45" />` : ""}
+            <div class="relative z-10 text-white">
+              <p class="text-[11px] uppercase tracking-widest text-sky-200 font-bold">Commercial &amp; Legal</p>
+              <h2 class="text-3xl font-black tracking-tight mt-0.5">Solar Terms &amp; Conditions</h2>
+            </div>
+            <div class="relative z-10 bg-white/95 rounded-xl px-3.5 py-2 shadow-md">
+              ${renderCompanyLogoBlock("sm")}
+            </div>
+          </div>
+
+          <div class="px-10 py-7 flex-1">
+            ${termLines.length
+              ? `<ul class="space-y-3 text-[13px] text-slate-700 leading-relaxed">
+                   ${termLines.map(l => `
+                     <li class="flex items-start gap-3">
+                       <span class="w-2 h-2 rounded-full mt-2 shrink-0" style="background-color: var(--brand-primary);"></span>
+                       <span>${esc(l)}</span>
+                     </li>
+                   `).join("")}
+                 </ul>`
+              : `<div class="blueprint-box h-64">
+                   <div class="text-sm font-bold">[Terms &amp; Conditions List]</div>
+                   <p class="text-xs mt-1">Add your T&amp;C bullets in Tab 7 or click "Insert Standard EPC T&amp;C".</p>
+                 </div>`
+            }
+          </div>
+          ${renderPageFooter(9)}
+        </div>
+        `,
+
+        /* ==================== PAGE 10: THANK YOU PAGE ==================== */
+        `
+        <div class="a4-page" data-page-num="10">
+          <div class="flex-1 flex flex-col items-center justify-center px-12 text-center bg-gradient-to-b from-white via-slate-50 to-sky-50">
+            <div class="mb-7">${renderCompanyLogoBlock("lg")}</div>
+            <div class="w-20 h-1.5 rounded-full mb-7" style="background-color: var(--brand-accent);"></div>
+            <h2 class="text-6xl font-black text-[#0a2540] tracking-tight">Thank You!</h2>
+            <p class="text-sm text-slate-600 mt-3 max-w-md">
+              We look forward to partnering with <strong>${valOrPh(state.clientName, "Client Name")}</strong> on your solar energy journey.
+            </p>
+
+            <div class="mt-10 w-full max-w-lg bg-white border border-slate-200 rounded-2xl p-6 shadow-md text-left space-y-2.5 text-xs text-slate-700">
+              <div class="text-sm font-extrabold uppercase tracking-wider border-b border-slate-100 pb-2" style="color: var(--brand-primary);">Contact Us</div>
+              <div class="grid grid-cols-3 gap-2"><span class="font-bold text-[#0a2540]">Phone:</span><span class="col-span-2">${valOrPh(state.companyPhone, "Phone")}</span></div>
+              <div class="grid grid-cols-3 gap-2"><span class="font-bold text-[#0a2540]">Website:</span><span class="col-span-2">${valOrPh(state.companyWebsite, "Website")}</span></div>
+              <div class="grid grid-cols-3 gap-2"><span class="font-bold text-[#0a2540]">Email:</span><span class="col-span-2">${valOrPh(state.companyEmail, "Email")}</span></div>
+              <div class="grid grid-cols-3 gap-2"><span class="font-bold text-[#0a2540]">Head Office:</span><span class="col-span-2">${valOrPh(state.headOffice, "Head Office Address")}</span></div>
+              ${state.branchOffice ? `<div class="grid grid-cols-3 gap-2"><span class="font-bold text-[#0a2540]">Branch Office:</span><span class="col-span-2">${esc(state.branchOffice)}</span></div>` : ""}
+            </div>
+          </div>
+          <div class="bg-[#0a2540] text-white text-center py-3 text-[11px] tracking-wide">
+            ${valOrPh(state.companyName, "Company Name")} ${state.companyTagline ? `&bull; ${esc(state.companyTagline)}` : ""}
+          </div>
+        </div>
+        `
+      ];
+
+      document.getElementById("proposal-pages").innerHTML = pagesHTML.map((pHtml, i) => `
+        <div class="page-wrapper mb-8" id="preview-page-${i + 1}">
+          <div class="page-label-bar no-print flex items-center justify-between text-[11px] font-bold text-slate-400 mb-2 px-1">
+            <span>${pageLabels[i]}</span>
+            <span>A4 (210mm × 297mm)</span>
+          </div>
+          ${pHtml}
+        </div>
+      `).join("");
+
+      applyZoom();
+    }
+
+    /**
+     * Populate Sidebar Form Inputs from `state`
+     */
+    function syncFormFromState() {
+      document.querySelectorAll("[data-field]").forEach(el => {
+        const key = el.dataset.field;
+        el.value = state[key] ?? "";
+      });
+      document.getElementById("chk-autoGst").checked = Boolean(state.autoGst);
+
+      // Update logo thumbnails
+      const setThumb = (id, src) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = src ? `<img src="${src}" class="max-w-full max-h-full object-contain" />` : `<span class="text-[10px] text-slate-400">No Logo</span>`;
+      };
+      setThumb("thumb-companyLogo", state.companyLogo);
+      setThumb("thumb-partnerLogo", state.partnerLogo);
+
+      renderBOMEditor();
+      renderTimelineEditor();
+      renderClientCatsEditor();
+    }
+
+    /**
+     * Dynamic BOM Editor with Multi-Logo Upload per Row
+     */
+    function renderBOMEditor() {
+      const wrap = document.getElementById("bom-list-editor");
+      if (!state.bom.length) {
+        wrap.innerHTML = `<div class="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 text-center">No BOM rows added yet. Click <strong>+ Add Component Row</strong> or <strong>Insert Standard Solar BOM Template</strong> above.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = state.bom.map((row, idx) => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[10px] font-extrabold text-slate-500 uppercase">Row #${idx + 1}</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="moveBOM(${idx}, -1)" class="px-1.5 py-0.5 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100" title="Move Up">↑</button>
+              <button type="button" onclick="moveBOM(${idx}, 1)" class="px-1.5 py-0.5 text-xs bg-white border border-slate-200 rounded hover:bg-slate-100" title="Move Down">↓</button>
+              <button type="button" onclick="deleteBOM(${idx})" class="px-1.5 py-0.5 text-xs bg-rose-50 text-rose-600 border border-rose-200 rounded hover:bg-rose-100 font-bold" title="Delete">✕</button>
+            </div>
+          </div>
+          <input type="text" data-bom="${idx}" data-bkey="title" value="${esc(row.title)}" placeholder="Component Title (e.g., Solar PV Module)" class="f-input font-semibold" />
+          <textarea rows="2" data-bom="${idx}" data-bkey="desc" placeholder="Technical Specs & Warranty..." class="f-input text-xs">${esc(row.desc)}</textarea>
+          <div class="grid grid-cols-3 gap-1.5">
+            <input type="text" data-bom="${idx}" data-bkey="makeText" value="${esc(row.makeText)}" placeholder="Make Text (opt.)" class="f-input" />
+            <input type="text" data-bom="${idx}" data-bkey="qty" value="${esc(row.qty)}" placeholder="Qty" class="f-input" />
+            <input type="text" data-bom="${idx}" data-bkey="uom" value="${esc(row.uom)}" placeholder="UoM (Nos/Mtr)" class="f-input" />
+          </div>
+
+          <!-- Multi-Logo Uploader per BOM Row -->
+          <div class="pt-1.5 border-t border-slate-200/70 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold text-slate-600 uppercase">Equipment Brand Logos (${(row.logos || []).length})</span>
+              <label class="px-2 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 text-[10px] font-bold cursor-pointer">
+                + Upload Logo(s)
+                <input type="file" accept="image/*" multiple data-bom-logo="${idx}" class="hidden" />
+              </label>
+            </div>
+            ${(row.logos || []).length ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${row.logos.map((src, lIdx) => `
+                  <div class="relative group bg-white border border-slate-200 rounded-md p-1 flex items-center justify-center">
+                    <img src="${src}" class="h-6 max-w-[65px] object-contain" />
+                    <button type="button" onclick="removeBOMLogo(${idx}, ${lIdx})" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow">✕</button>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `<div class="text-[10px] text-slate-400">Upload 1 or more brand logos (e.g., Panel or Inverter brands).</div>`}
+          </div>
+        </div>
+      `).join("");
+
+      wrap.querySelectorAll("[data-bom]").forEach(el => {
+        el.addEventListener("input", e => {
+          state.bom[Number(e.target.dataset.bom)][e.target.dataset.bkey] = e.target.value;
+          saveState();
+          renderAllPages();
+        });
+      });
+
+      wrap.querySelectorAll("[data-bom-logo]").forEach(inp => {
+        inp.addEventListener("change", async e => {
+          const rIdx = Number(e.target.dataset.bomLogo);
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          if (!state.bom[rIdx].logos) state.bom[rIdx].logos = [];
+          for (const f of files) {
+            const compressed = await compressImageFile(f, 320, 140);
+            state.bom[rIdx].logos.push(compressed);
+          }
+          saveState();
+          renderBOMEditor();
+          renderAllPages();
+          showToast(`Added ${files.length} brand logo(s) to Row #${rIdx + 1}`);
+        });
+      });
+    }
+
+    window.deleteBOM = idx => { state.bom.splice(idx, 1); saveState(); renderBOMEditor(); renderAllPages(); };
+    window.moveBOM = (idx, dir) => {
+      const target = idx + dir;
+      if (target < 0 || target >= state.bom.length) return;
+      [state.bom[idx], state.bom[target]] = [state.bom[target], state.bom[idx]];
+      saveState(); renderBOMEditor(); renderAllPages();
+    };
+    window.removeBOMLogo = (rIdx, lIdx) => {
+      state.bom[rIdx].logos.splice(lIdx, 1);
+      saveState(); renderBOMEditor(); renderAllPages();
+    };
+
+    function renderTimelineEditor() {
+      const wrap = document.getElementById("timeline-editor");
+      wrap.innerHTML = state.timeline.map((st, i) => `
+        <div class="grid grid-cols-3 gap-2">
+          <input type="text" data-tl="${i}" data-tkey="days" value="${esc(st.days)}" placeholder="e.g., 7 Days" class="f-input font-semibold" />
+          <input type="text" data-tl="${i}" data-tkey="title" value="${esc(st.title)}" placeholder="Stage ${i + 1} Milestone Title" class="f-input col-span-2" />
+        </div>
+      `).join("");
+      wrap.querySelectorAll("[data-tl]").forEach(el => {
+        el.addEventListener("input", e => {
+          state.timeline[Number(e.target.dataset.tl)][e.target.dataset.tkey] = e.target.value;
+          saveState(); renderAllPages();
+        });
+      });
+    }
+
+    function renderClientCatsEditor() {
+      const wrap = document.getElementById("client-cats-editor");
+      wrap.innerHTML = state.clientCategories.map((c, i) => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <input type="text" data-cc="${i}" data-ckey="name" value="${esc(c.name)}" placeholder="Category ${i + 1} Heading (e.g., Projects >50kW)" class="f-input font-bold" />
+          <textarea rows="3" data-cc="${i}" data-ckey="items" placeholder="One client project per line (e.g., M/s ABC Ltd - 100 kW On-Grid)" class="f-input text-xs">${esc(c.items)}</textarea>
+        </div>
+      `).join("");
+      wrap.querySelectorAll("[data-cc]").forEach(el => {
+        el.addEventListener("input", e => {
+          state.clientCategories[Number(e.target.dataset.cc)][e.target.dataset.ckey] = e.target.value;
+          saveState(); renderAllPages();
+        });
+      });
+    }
+
+    function applyZoom() {
+      const scrollBox = document.getElementById("preview-scroll");
+      const zoomBox = document.getElementById("preview-zoom-container");
+      if (!scrollBox || !zoomBox) return;
+      let scale = 1;
+      if (currentZoom === "fit") {
+        const availW = scrollBox.clientWidth - 48;
+        scale = Math.min(1, Math.max(0.35, availW / 794));
+      } else {
+        scale = Number(currentZoom) || 1;
+      }
+      zoomBox.style.transform = `scale(${scale})`;
+    }
+
+    function recalcGstIfEnabled() {
+      if (!state.autoGst) return;
+      const basic = Number(state.basicCost);
+      const rate = Number(state.gstRate);
+      if (!isNaN(basic) && state.basicCost !== "" && !isNaN(rate) && state.gstRate !== "") {
+        const gst = Math.round(basic * (rate / 100));
+        state.gstAmount = String(gst);
+        state.totalCost = String(Math.round(basic + gst));
+        const elGst = document.querySelector('[data-field="gstAmount"]');
+        const elTot = document.querySelector('[data-field="totalCost"]');
+        if (elGst) elGst.value = state.gstAmount;
+        if (elTot) elTot.value = state.totalCost;
+      }
+    }
+
+    /**
+     * Bind All UI Events
+     */
+    function bindEvents() {
+      // 7 Tabs + Smooth Scroll to Corresponding Page
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+          btn.classList.add("active");
+          document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
+
+          const targetPage = document.getElementById("preview-page-" + btn.dataset.page);
+          if (targetPage) {
+            targetPage.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+      });
+
+      // Standard Data Fields
+      document.querySelectorAll("[data-field]").forEach(el => {
+        el.addEventListener("input", () => {
+          const key = el.dataset.field;
+          state[key] = el.value;
+          if (key === "basicCost" || key === "gstRate") recalcGstIfEnabled();
+          saveState();
+          renderAllPages();
+        });
+      });
+
+      document.getElementById("chk-autoGst").addEventListener("change", e => {
+        state.autoGst = e.target.checked;
+        recalcGstIfEnabled();
+        saveState();
+        renderAllPages();
+      });
+
+      // Image Uploads (Company Logo, Partner Logo, Map, 3D Design, Banners)
+      const imgBindings = [
+        { id: "file-companyLogo", key: "companyLogo", w: 500, h: 240 },
+        { id: "file-partnerLogo", key: "partnerLogo", w: 400, h: 180 },
+        { id: "file-mapImage", key: "mapImage", w: 1000, h: 600 },
+        { id: "file-designImage", key: "designImage", w: 1000, h: 700 },
+        { id: "file-bannerSpec", key: "bannerSpec", w: 1200, h: 360 },
+        { id: "file-bannerTerms", key: "bannerTerms", w: 1200, h: 360 }
+      ];
+      imgBindings.forEach(({ id, key, w, h }) => {
+        const inp = document.getElementById(id);
+        if (!inp) return;
+        inp.addEventListener("change", async e => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          state[key] = await compressImageFile(file, w, h);
+          saveState();
+          syncFormFromState();
+          renderAllPages();
+          showToast("Image uploaded & applied!");
+        });
+      });
+
+      document.querySelectorAll("[data-clear-img]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.clearImg;
+          state[key] = "";
+          const fileInp = document.getElementById("file-" + key);
+          if (fileInp) fileInp.value = "";
+          saveState();
+          syncFormFromState();
+          renderAllPages();
+        });
+      });
+
+      // ROI Auto-Calculator
+      document.getElementById("btn-calc-roi").addEventListener("click", () => {
+        const cap = Number(state.capacity);
+        if (!cap || cap <= 0) {
+          showToast("Please enter Plant Capacity (kWp) in Tab 2 first.");
+          return;
+        }
+        const tariff = Number(state.roiTariff) || 9;
+        const daily = Number(state.roiDailyGen) || 4;
+        const subsidy = Number(state.roiSubsidy) || 0;
+        const total = Number(state.totalCost) || Math.round(cap * 30000);
+
+        const yearlyGen = Math.round(cap * daily * 360);
+        const annualSavings = Math.round(yearlyGen * tariff);
+        const effectiveCost = Math.max(0, total - subsidy);
+        const payback = annualSavings > 0 ? (effectiveCost / annualSavings).toFixed(1) + " Years" : "";
+
+        state.yearlyGen = String(yearlyGen);
+        state.annualSavings = String(annualSavings);
+        state.effectiveCost = String(effectiveCost);
+        state.paybackPeriod = payback;
+        state.treesSaved = String(Math.round(cap * 33.18));
+        state.co2Reduction = String(Math.round(cap * 1.44));
+        state.billBefore = String(Math.round(annualSavings * 1.38));
+        state.billAfter = String(Math.max(0, Number(state.billBefore) - annualSavings));
+        if (!state.roiEscalation) state.roiEscalation = "2";
+
+        saveState();
+        syncFormFromState();
+        renderAllPages();
+        showToast("KPIs & 25-Year Chart calculated for " + cap + " kWp!");
+      });
+
+      // BOM Quick Actions
+      document.getElementById("btn-add-bom").addEventListener("click", () => {
+        state.bom.push({ title: "", desc: "", makeText: "", logos: [], qty: "", uom: "Nos" });
+        saveState(); renderBOMEditor(); renderAllPages();
+      });
+
+      document.getElementById("btn-std-bom").addEventListener("click", () => {
+        state.bom = [
+          { title: "Solar PV Module", desc: "TOPCon / Mono-PERC Half-Cut Panel (12 Yr Product, 30 Yr Linear Power Warranty)", makeText: "", logos: [], qty: "", uom: "Nos" },
+          { title: "Solar Grid Tie Inverter", desc: "On-Grid String Inverter with Smart Monitoring & Standard Onsite Warranty", makeText: "", logos: [], qty: "1", uom: "Nos" },
+          { title: "Module Mounting Structure", desc: "Hot-Dip GI / Aluminum Mounting Structure including Fasteners & Clamps", makeText: "", logos: [], qty: "As Required", uom: "Lot" },
+          { title: "DC Distribution Box (DCDB)", desc: "IP65 Outdoor Rated with DC Fuse, Type-II SPD & MC4 Connectors", makeText: "", logos: [], qty: "As per site", uom: "Nos" },
+          { title: "AC Distribution Box (ACDB)", desc: "MCCB / ACB Switchgear with Surge Protection Device", makeText: "", logos: [], qty: "As per site", uom: "Nos" },
+          { title: "AC Cable", desc: "Armored Copper/Aluminum AC Cable (Inverter to ACDB/LT Panel)", makeText: "", logos: [], qty: "As per site", uom: "Mtr" },
+          { title: "DC Cable", desc: "1C x 4 Sq.mm UV-Resistant Tinned Copper Solar DC Cable", makeText: "", logos: [], qty: "As per site", uom: "Mtr" },
+          { title: "Lightning Arrester", desc: "ESE / Conventional Lightning Arrester with Earthing Rod", makeText: "", logos: [], qty: "1", uom: "Nos" },
+          { title: "Earth Cable", desc: "Copper / GI Earthing Strip & Cable for Equipment & LA Earthing", makeText: "", logos: [], qty: "30", uom: "Mtr" }
+        ];
+        saveState(); renderBOMEditor(); renderAllPages();
+        showToast("Standard 9-row Solar BOM template inserted!");
+      });
+
+      // Quick-fill Standard Texts
+      document.getElementById("btn-std-welcome").addEventListener("click", () => {
+        state.welcomeBody = getSampleData().welcomeBody;
+        saveState(); syncFormFromState(); renderAllPages();
+        showToast("Standard Welcome Letter copy inserted!");
+      });
+      document.getElementById("btn-std-scope").addEventListener("click", () => {
+        const s = getSampleData();
+        state.ourScope = s.ourScope;
+        state.customerScope = s.customerScope;
+        saveState(); syncFormFromState(); renderAllPages();
+        showToast("Standard EPC Scope inserted!");
+      });
+      document.getElementById("btn-std-tc").addEventListener("click", () => {
+        state.terms = getSampleData().terms;
+        saveState(); syncFormFromState(); renderAllPages();
+        showToast("Standard EPC Terms & Conditions inserted!");
+      });
+
+      // Top Bar: Load Sample Data
+      document.getElementById("btn-load-sample").addEventListener("click", () => {
+        state = getSampleData();
+        saveState();
+        syncFormFromState();
+        renderAllPages();
+        showToast("Sample 10-page solar proposal loaded!");
+      });
+
+      // Top Bar: Clear All (Custom Modal)
+      const modal = document.getElementById("confirm-modal");
+      document.getElementById("btn-clear-all").addEventListener("click", () => {
+        modal.classList.remove("hidden"); modal.classList.add("flex");
+      });
+      document.getElementById("modal-cancel").addEventListener("click", () => {
+        modal.classList.add("hidden"); modal.classList.remove("flex");
+      });
+      document.getElementById("modal-ok").addEventListener("click", () => {
+        state = structuredClone(EMPTY_STATE);
+        localStorage.removeItem(STORAGE_KEY);
+        syncFormFromState();
+        renderAllPages();
+        modal.classList.add("hidden"); modal.classList.remove("flex");
+        showToast("All fields cleared.");
+      });
+
+      // Top Bar: Export / Import JSON Profile
+      document.getElementById("btn-export-json").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const slug = (state.companyName || "Company").replace(/[^a-zA-Z0-9]+/g, "_");
+        a.href = url;
+        a.download = `${slug}_Solar_Profile.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Company Profile exported as JSON!");
+      });
+
+      document.getElementById("inp-import-json").addEventListener("change", e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            state = { ...structuredClone(EMPTY_STATE), ...imported };
+            saveState();
+            syncFormFromState();
+            renderAllPages();
+            showToast("Company Profile imported successfully!");
+          } catch (err) {
+            showToast("Invalid JSON profile file.");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      // Zoom Controls
+      document.querySelectorAll(".zoom-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentZoom = btn.dataset.zoom;
+          document.querySelectorAll(".zoom-btn").forEach(b => {
+            b.className = "zoom-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold";
+          });
+          btn.className = "zoom-btn px-2.5 py-1 rounded bg-[#0b5da8] text-white text-[11px] font-bold";
+          applyZoom();
+        });
+      });
+
+      // Print / Vector PDF
+      document.getElementById("btn-print-pdf").addEventListener("click", () => window.print());
+
+      // Page-by-Page High-Res PDF Export (html2canvas + jsPDF)
+      document.getElementById("btn-download-pdf").addEventListener("click", async () => {
+        const btn = document.getElementById("btn-download-pdf");
+        const icon = document.getElementById("dl-icon");
+        const spin = document.getElementById("dl-spin");
+        const lbl = document.getElementById("dl-label");
+        const zoomBox = document.getElementById("preview-zoom-container");
+        const prevTransform = zoomBox.style.transform;
+
+        try {
+          btn.disabled = true;
+          icon.classList.add("hidden");
+          spin.classList.remove("hidden");
+          document.body.classList.add("exporting-pdf");
+          zoomBox.style.transform = "none";
+
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+          const pages = document.querySelectorAll(".a4-page");
+
+          for (let i = 0; i < pages.length; i++) {
+            lbl.textContent = `Generating Page ${i + 1}/${pages.length}...`;
+            const canvas = await html2canvas(pages[i], {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: "#ffffff",
+              logging: false
+            });
+            const imgData = canvas.toDataURL("image/jpeg", 0.95);
+            if (i > 0) pdf.addPage("a4", "portrait");
+            pdf.addImage(imgData, "JPEG", 0, 0, 210, 297);
+          }
+
+          const safeClient = (state.clientName || "Solar_Client").replace(/[^a-zA-Z0-9]+/g, "_");
+          const filename = `${safeClient}_Solar_Proposal.pdf`;
+          pdf.save(filename);
+          showToast("PDF Downloaded: " + filename);
+        } catch (err) {
+          console.error(err);
+          showToast("PDF export failed. Try 'Print / Vector PDF'.");
+        } finally {
+          document.body.classList.remove("exporting-pdf");
+          zoomBox.style.transform = prevTransform;
+          btn.disabled = false;
+          icon.classList.remove("hidden");
+          spin.classList.add("hidden");
+          lbl.textContent = "Download PDF";
+        }
+      });
+
+      // Mobile View Toggle
+      const mEdit = document.getElementById("mob-btn-edit");
+      const mPrev = document.getElementById("mob-btn-preview");
+      const editorPane = document.getElementById("editor-pane");
+      const previewPane = document.getElementById("preview-pane");
+
+      mEdit.addEventListener("click", () => {
+        editorPane.classList.remove("hidden");
+        previewPane.classList.add("hidden");
+        previewPane.classList.remove("flex");
+        mEdit.className = "flex-1 py-2 rounded-lg text-xs font-bold bg-[#0b5da8] text-white";
+        mPrev.className = "flex-1 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300";
+      });
+      mPrev.addEventListener("click", () => {
+        editorPane.classList.add("hidden");
+        previewPane.classList.remove("hidden");
+        previewPane.classList.add("flex");
+        mPrev.className = "flex-1 py-2 rounded-lg text-xs font-bold bg-[#0b5da8] text-white";
+        mEdit.className = "flex-1 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300";
+        applyZoom();
+      });
+
+      window.addEventListener("resize", applyZoom);
+    }
+
+    // Boot Application
+    window.addEventListener("DOMContentLoaded", () => {
+      syncFormFromState();
+      renderAllPages();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
+```
