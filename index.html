@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Patidar Solar Solutions — Proposal Builder & PDF Generator</title>
+  <title>The Patidar Solar Solutions — Proposal Generator</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <!-- Direct PDF Download Libraries (No Print Dialog) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
       --brand-blue: #005B9A;
@@ -29,20 +33,14 @@
       --font-body: 'Segoe UI', Arial, Helvetica, sans-serif;
     }
 
-    @page {
-      size: A4 portrait;
-      margin: 0;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
     }
 
     html, body {
+      width: 100%;
       max-width: 100%;
       overflow-x: hidden;
       font-family: var(--font-body);
@@ -51,7 +49,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* ==================== ATTRACTIVE FORM UI (SCREEN ONLY) ==================== */
+    /* ==================== ATTRACTIVE FORM UI ==================== */
     .form-wrapper {
       max-width: 1120px;
       margin: 24px auto 34px auto;
@@ -61,7 +59,7 @@
     .form-topbar {
       background: linear-gradient(135deg, #0b1f3a 0%, #004a7f 65%, #0066ad 100%);
       color: #fff;
-      padding: 22px 26px;
+      padding: 20px 26px;
       border-radius: 16px 16px 0 0;
       display: flex;
       flex-wrap: wrap;
@@ -73,22 +71,35 @@
     .topbar-brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
+      min-width: 0;
     }
-    .topbar-dot {
-      width: 12px;
-      height: 40px;
-      border-radius: 99px;
-      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+    .topbar-logo-wrap {
+      background: #ffffff;
+      padding: 4px 8px;
+      border-radius: 10px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    }
+    .topbar-logo-wrap img {
+      height: 100%;
+      width: auto;
+      max-width: 120px;
+      object-fit: contain;
+      display: block;
     }
     .form-topbar h1 {
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 700;
       letter-spacing: -0.2px;
+      line-height: 1.25;
     }
     .form-topbar p {
-      font-size: 13px;
+      font-size: 12.5px;
       color: #cbd5e1;
       margin-top: 3px;
     }
@@ -108,11 +119,16 @@
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 4px 14px rgba(217, 119, 6, 0.32);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.15s ease, opacity 0.15s ease;
     }
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       transform: translateY(-1px);
-      box-shadow: 0 6px 18px rgba(217, 119, 6, 0.42);
+    }
+    .btn-primary:disabled,
+    .btn-blue:disabled,
+    .btn-map:disabled {
+      opacity: 0.65;
+      cursor: wait;
     }
     .btn-blue {
       background: linear-gradient(135deg, var(--brand-blue) 0%, var(--logo-blue) 100%);
@@ -124,10 +140,6 @@
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0, 91, 154, 0.25);
-      transition: transform 0.15s ease;
-    }
-    .btn-blue:hover {
-      transform: translateY(-1px);
     }
     .btn-secondary {
       background: rgba(255, 255, 255, 0.14);
@@ -140,7 +152,6 @@
       cursor: pointer;
       text-decoration: none;
       text-align: center;
-      transition: background 0.15s ease;
     }
     .btn-secondary:hover {
       background: rgba(255, 255, 255, 0.22);
@@ -158,6 +169,26 @@
     .btn-ghost:hover {
       background: #cbd5e1;
     }
+    .btn-map {
+      margin-top: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-map:hover:not(:disabled) {
+      background: #bae6fd;
+    }
+    .map-status {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 11.5px;
+      color: #475569;
+    }
 
     .form-body {
       background: #ffffff;
@@ -174,10 +205,6 @@
       padding: 18px 20px;
       margin-bottom: 20px;
       background: #f8fafc;
-      transition: border-color 0.2s ease;
-    }
-    .form-section:hover {
-      border-color: #bfd4e8;
     }
     .form-section-title {
       display: flex;
@@ -204,26 +231,11 @@
       flex-shrink: 0;
     }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 
-    .field {
-      margin-bottom: 10px;
-      min-width: 0;
-    }
+    .field { margin-bottom: 10px; min-width: 0; }
     .field label {
       display: block;
       font-size: 12px;
@@ -233,9 +245,11 @@
     }
     .field input[type="text"],
     .field input[type="number"],
+    .field input[type="date"],
     .field select,
     .field textarea {
       width: 100%;
+      min-height: 40px;
       padding: 9px 11px;
       font-size: 13.5px;
       font-family: inherit;
@@ -244,6 +258,13 @@
       background: #fff;
       color: #0f172a;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field input[type="date"] {
+      cursor: pointer;
+    }
+    .field input[type="date"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.75;
     }
     .field input:focus,
     .field select:focus,
@@ -273,7 +294,7 @@
       margin: 10px 0 4px 0;
     }
     .calc-bar .calc-item {
-      background: rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.85);
       border-radius: 8px;
       padding: 10px 12px;
       border: 1px solid #dbeafe;
@@ -283,23 +304,10 @@
       border-color: var(--brand-blue);
       color: #fff;
     }
-    .calc-bar .calc-item span {
-      display: block;
-      font-size: 11px;
-      color: #475569;
-      margin-bottom: 2px;
-    }
-    .calc-bar .calc-item.highlight span {
-      color: #cfe8f5;
-    }
-    .calc-bar .calc-item strong {
-      font-size: 16px;
-      color: var(--brand-blue-dark);
-      word-break: break-word;
-    }
-    .calc-bar .calc-item.highlight strong {
-      color: #fff;
-    }
+    .calc-bar .calc-item span { display: block; font-size: 11px; color: #475569; margin-bottom: 2px; }
+    .calc-bar .calc-item.highlight span { color: #cfe8f5; }
+    .calc-bar .calc-item strong { font-size: 16px; color: var(--brand-blue-dark); word-break: break-word; }
+    .calc-bar .calc-item.highlight strong { color: #fff; }
 
     /* BOM Dynamic Row Card */
     .bom-card {
@@ -309,7 +317,6 @@
       border-radius: 10px;
       padding: 14px;
       margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
     .bom-card-top {
       display: flex;
@@ -318,10 +325,7 @@
       margin-bottom: 10px;
       gap: 8px;
     }
-    .bom-card-top strong {
-      font-size: 13px;
-      color: var(--brand-blue-dark);
-    }
+    .bom-card-top strong { font-size: 13px; color: var(--brand-blue-dark); }
     .btn-del {
       background: #fee2e2;
       color: #b91c1c;
@@ -345,18 +349,11 @@
       font-weight: 700;
       cursor: pointer;
       width: 100%;
-      transition: background 0.15s ease;
     }
     .btn-add:hover {
       background: #dbeafe;
     }
-
-    .logo-thumbs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
-    }
+    .logo-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .logo-thumb-item {
       position: relative;
       border: 1px solid #cbd5e1;
@@ -366,11 +363,7 @@
       display: inline-flex;
       align-items: center;
     }
-    .logo-thumb-item img {
-      height: 24px;
-      max-width: 72px;
-      object-fit: contain;
-    }
+    .logo-thumb-item img { height: 24px; max-width: 72px; object-fit: contain; }
     .logo-thumb-item button {
       position: absolute;
       top: 3px;
@@ -393,7 +386,7 @@
       padding-top: 10px;
     }
 
-    /* ==================== PREVIEW HEADER BAR (SCREEN ONLY) ==================== */
+    /* ==================== PREVIEW HEADER BAR ==================== */
     .preview-header-wrap {
       max-width: 1120px;
       margin: 0 auto 14px auto;
@@ -410,57 +403,52 @@
       align-items: center;
       gap: 12px;
       font-size: 13px;
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.15);
     }
-    .preview-header small {
-      display: block;
-      color: #94a3b8;
-      font-size: 11.5px;
-      margin-top: 2px;
-    }
+    .preview-header small { display: block; color: #94a3b8; font-size: 11.5px; margin-top: 2px; }
 
-    /* Responsive Preview Stage (Zero Mobile Overflow!) */
+    /* ==================== FIXED MOBILE-SAFE PREVIEW STAGE ==================== */
     .preview-container {
       width: 100%;
-      padding: 0 12px 54px 12px;
+      padding: 0 10px 54px 10px;
+      display: flex;
+      justify-content: center;
       overflow: hidden;
     }
     .scale-holder {
-      margin: 0 auto;
       position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
     }
     .pages-stack {
-      width: 210mm;
+      width: 794px; /* Exact A4 width at 96dpi (210mm) */
       display: flex;
       flex-direction: column;
       gap: 20px;
       transform-origin: top left;
+      position: absolute;
+      top: 0;
+      left: 0;
     }
 
-    /* ==================== EXACT A4 PDF PAGES (SAME ON PREVIEW & DOWNLOAD) ==================== */
+    /* ==================== EXACT A4 PDF PAGES (794px x 1123px) ==================== */
     .pdf-page {
-      width: 210mm;
-      height: 297mm;
+      width: 794px;
+      height: 1123px;
       position: relative;
       overflow: hidden;
       background: var(--bg-white);
       color: #000;
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.22);
-      page-break-after: always;
-      break-after: page;
-    }
-    .pdf-page:last-of-type {
-      page-break-after: auto;
-      break-after: auto;
+      flex-shrink: 0;
     }
 
-    /* Common Top-Right Logo (Pages 3, 4, 5, 6, 7) */
+    /* Common Top-Right Logo */
     .top-right-logo {
       position: absolute;
-      top: 10mm;
-      right: 10mm;
-      width: 50mm;
-      height: 24mm;
+      top: 38px;
+      right: 38px;
+      width: 189px;
+      height: 91px;
       display: flex;
       align-items: center;
       justify-content: flex-end;
@@ -468,74 +456,51 @@
     }
     .top-right-logo.on-dark {
       background: rgba(255, 255, 255, 0.96);
-      padding: 0.5mm;
+      padding: 2px;
       border-radius: 10px;
       justify-content: center;
       overflow: hidden;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
     }
-    .top-right-logo img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-    }
+    .top-right-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
     /* ==================== PAGE 1: COVER ==================== */
-    .p1-hero {
-      width: 210mm;
-      height: 133mm;
-      background: #0b3c68;
-      position: relative;
-      overflow: hidden;
-    }
-    .p1-hero img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .p1-hero { width: 794px; height: 503px; background: #0b3c68; position: relative; overflow: hidden; }
+    .p1-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .p1-hero::after {
       content: "";
       position: absolute;
       inset: 0;
       background: linear-gradient(180deg, rgba(0, 42, 78, 0.15) 0%, rgba(0, 42, 78, 0.42) 100%);
     }
-    .p1-bottom {
-      width: 210mm;
-      height: 164mm;
-      background: var(--bg-cream);
-    }
+    .p1-bottom { width: 794px; height: 620px; background: var(--bg-cream); }
     .p1-logo-box {
       position: absolute;
-      top: 11mm;
-      left: 110mm;
-      width: 60mm;
-      height: 36mm;
+      top: 42px;
+      left: 416px;
+      width: 227px;
+      height: 136px;
       background: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0.5mm;
+      padding: 2px;
       overflow: hidden;
       border-radius: 14px;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
       z-index: 4;
     }
-    .p1-logo-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
+    .p1-logo-box img { width: 100%; height: 100%; object-fit: contain; }
 
     .p1-blue-card {
       position: absolute;
-      top: 58mm;
-      left: 21mm;
-      width: 153mm;
-      height: 154mm;
+      top: 219px;
+      left: 79px;
+      width: 578px;
+      height: 582px;
       background: linear-gradient(145deg, #0060A3 0%, #004E86 60%, #003F6E 100%);
       color: #fff;
-      padding: 18mm 13mm 14mm 13mm;
+      padding: 68px 49px 53px 49px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -543,288 +508,170 @@
       box-shadow: 0 14px 32px rgba(0, 48, 86, 0.28);
       z-index: 3;
     }
-    .p1-kw {
-      font-family: var(--font-heading);
-      font-size: 38pt;
-      font-weight: bold;
-      line-height: 1.08;
-    }
-    .p1-proposal-title {
-      font-family: var(--font-heading);
-      font-size: 27pt;
-      font-weight: bold;
-      letter-spacing: 0.8px;
-      margin-top: 2mm;
-    }
+    .p1-kw { font-family: var(--font-heading); font-size: 50px; font-weight: bold; line-height: 1.08; }
+    .p1-proposal-title { font-family: var(--font-heading); font-size: 36px; font-weight: bold; letter-spacing: 0.8px; margin-top: 8px; }
     .p1-divider {
-      width: 44mm;
+      width: 166px;
       height: 3px;
       background: linear-gradient(90deg, #fbbf24 0%, #ffffff 100%);
       border-radius: 99px;
-      margin-top: 5.5mm;
+      margin-top: 20px;
     }
-    .p1-client {
-      font-size: 12pt;
-      line-height: 1.78;
-    }
-    .p1-client .for-tag {
-      font-size: 10.5pt;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #bae6fd;
-    }
-    .p1-client .client-name {
-      font-weight: bold;
-      font-size: 15pt;
-      letter-spacing: 0.3px;
-      color: #ffffff;
-    }
-    .p1-meta-block {
-      margin-top: 4mm;
-      font-size: 11pt;
-      line-height: 1.5;
-      color: #dbeafe;
-    }
+    .p1-client { font-size: 16px; line-height: 1.75; }
+    .p1-client .for-tag { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #bae6fd; }
+    .p1-client .client-name { font-weight: bold; font-size: 20px; color: #ffffff; }
+    .p1-meta-block { margin-top: 14px; font-size: 15px; line-height: 1.5; color: #dbeafe; }
 
     .p1-footer-wrap {
       position: absolute;
-      top: 224mm;
-      left: 21mm;
-      right: 14mm;
-      background: rgba(255, 255, 255, 0.72);
+      top: 846px;
+      left: 79px;
+      right: 53px;
+      background: rgba(255, 255, 255, 0.78);
       border-left: 4px solid var(--brand-blue);
       border-radius: 0 12px 12px 0;
-      padding: 4mm 5mm;
+      padding: 15px 19px;
     }
-    .p1-contact-table {
-      border-collapse: collapse;
-      font-size: 10.5pt;
-      line-height: 1.38;
-      width: 100%;
-    }
-    .p1-contact-table td {
-      padding: 0.85mm 2.5mm 0.85mm 0;
-      vertical-align: top;
-      color: #1e293b;
-    }
-    .p1-contact-table td.lbl {
-      font-weight: 700;
-      width: 24mm;
-      color: var(--brand-blue-dark);
-    }
-    .p1-contact-table tr:first-child td.lbl {
-      font-size: 12pt;
-      padding-bottom: 1.4mm;
-      color: #000;
-    }
+    .p1-contact-table { border-collapse: collapse; font-size: 14px; line-height: 1.38; width: 100%; }
+    .p1-contact-table td { padding: 3px 10px 3px 0; vertical-align: top; color: #1e293b; }
+    .p1-contact-table td.lbl { font-weight: 700; width: 90px; color: var(--brand-blue-dark); }
+    .p1-contact-table tr:first-child td.lbl { font-size: 16px; padding-bottom: 5px; color: #000; }
 
     /* ==================== PAGE 2: WELCOME LETTER ==================== */
-    .p2-bg {
-      background: linear-gradient(180deg, #005B9A 0%, #004476 100%);
-      width: 210mm;
-      height: 297mm;
-      position: relative;
-    }
+    .p2-bg { background: linear-gradient(180deg, #005B9A 0%, #004476 100%); width: 794px; height: 1123px; position: relative; }
     .p2-card {
       position: absolute;
       top: 0;
-      left: 13.5mm;
-      width: 183mm;
-      height: 284mm;
+      left: 51px;
+      width: 692px;
+      height: 1073px;
       background: var(--bg-cream);
       border-bottom-left-radius: 14px;
       border-bottom-right-radius: 14px;
-      padding: 18mm 12mm 14mm 10mm;
+      padding: 68px 45px 53px 38px;
       display: grid;
-      grid-template-columns: 54mm 1fr;
-      gap: 9mm;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+      grid-template-columns: 204px 1fr;
+      gap: 34px;
     }
-    .p2-logo-wrap {
-      width: 52mm;
-      padding-top: 1mm;
-    }
-    .p2-logo-wrap img {
-      width: 100%;
-      max-height: 34mm;
-      object-fit: contain;
-      object-position: left top;
-      display: block;
-    }
-    .p2-title {
-      font-family: var(--font-heading);
-      font-size: 25pt;
-      font-weight: bold;
-      color: #000;
-      margin-bottom: 2.5mm;
-    }
-    .p2-title-accent {
-      width: 24mm;
-      height: 2.5px;
-      background: var(--brand-blue);
-      border-radius: 99px;
-      margin-bottom: 5.5mm;
-    }
-    .p2-greet {
-      font-size: 12pt;
-      font-weight: 700;
-      color: var(--brand-blue-dark);
-      margin-bottom: 5mm;
-    }
-    .p2-body p {
-      font-size: 12pt;
-      line-height: 1.56;
-      color: #3f4650;
-      margin-bottom: 6mm;
-      text-align: justify;
-    }
-    .p2-sign {
-      margin-top: 38mm;
-      padding-top: 5mm;
-      border-top: 1px solid #d5d7ce;
-      font-size: 11.5pt;
-      line-height: 1.65;
-      color: #334155;
-    }
-    .p2-sign strong {
-      color: var(--brand-blue-dark);
-    }
-    .p2-bottom-line {
-      position: absolute;
-      bottom: 12mm;
-      left: 10mm;
-      right: 10mm;
-      height: 1px;
-      background: #9ca3af;
-    }
+    .p2-logo-wrap { width: 196px; padding-top: 4px; }
+    .p2-logo-wrap img { width: 100%; max-height: 128px; object-fit: contain; object-position: left top; display: block; }
+    .p2-title { font-family: var(--font-heading); font-size: 33px; font-weight: bold; color: #000; margin-bottom: 9px; }
+    .p2-title-accent { width: 90px; height: 3px; background: var(--brand-blue); border-radius: 99px; margin-bottom: 20px; }
+    .p2-greet { font-size: 16px; font-weight: 700; color: var(--brand-blue-dark); margin-bottom: 18px; }
+    .p2-body p { font-size: 16px; line-height: 1.56; color: #3f4650; margin-bottom: 22px; text-align: justify; }
+    .p2-sign { margin-top: 140px; padding-top: 18px; border-top: 1px solid #d5d7ce; font-size: 15px; line-height: 1.65; color: #334155; }
+    .p2-sign strong { color: var(--brand-blue-dark); }
+    .p2-bottom-line { position: absolute; bottom: 45px; left: 38px; right: 38px; height: 1px; background: #9ca3af; }
 
     /* ==================== PAGE 3: PROJECT SPECIFICATIONS ==================== */
     .p3-banner {
-      width: 210mm;
-      height: 79mm;
+      width: 794px;
+      height: 298px;
       background: #0b3c68;
       position: relative;
       display: flex;
       align-items: flex-end;
-      padding: 12mm 15mm;
+      padding: 45px 56px;
       color: #fff;
       overflow: hidden;
     }
-    .p3-banner img.bg-img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .p3-banner img.bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .p3-banner::after {
       content: "";
       position: absolute;
       inset: 0;
       background: linear-gradient(90deg, rgba(0, 44, 80, 0.8) 0%, rgba(0, 52, 92, 0.25) 100%);
     }
-    .p3-banner h1 {
-      font-family: var(--font-heading);
-      font-size: 31pt;
-      line-height: 1.08;
-      font-weight: normal;
-      position: relative;
-      z-index: 2;
-    }
-    .p3-banner h1 strong {
-      display: block;
-      font-weight: bold;
-    }
+    .p3-banner h1 { font-family: var(--font-heading); font-size: 42px; line-height: 1.08; font-weight: normal; position: relative; z-index: 2; }
+    .p3-banner h1 strong { display: block; font-weight: bold; }
     .p3-body {
-      width: 210mm;
-      height: 218mm;
+      width: 794px;
+      height: 825px;
       background: linear-gradient(180deg, #005B9A 0%, #00467A 100%);
       position: relative;
-      padding: 10mm 12mm;
+      padding: 38px 45px;
       color: #fff;
     }
-    .p3-grid {
-      display: grid;
-      grid-template-columns: 76mm 1fr;
-      gap: 8mm;
-      align-items: start;
-    }
+    .p3-grid { display: grid; grid-template-columns: 290px 1fr; gap: 30px; align-items: start; }
     .p3-spec-item {
       display: flex;
       align-items: center;
-      gap: 4.5mm;
-      margin-bottom: 6mm;
+      gap: 16px;
+      margin-bottom: 20px;
       background: rgba(255, 255, 255, 0.1);
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 12px;
-      padding: 4mm 4.5mm;
+      padding: 14px 16px;
     }
-    .p3-icon {
-      width: 13.5mm;
-      height: 13.5mm;
-      flex-shrink: 0;
-    }
-    .p3-spec-item .lbl {
-      font-size: 10.5pt;
-      color: var(--text-label-blue);
-      margin-bottom: 1mm;
-    }
-    .p3-spec-item .val {
-      font-size: 14pt;
-      font-weight: bold;
-      color: #fff;
-    }
-    .p3-map-title {
-      font-size: 13.5pt;
-      font-weight: bold;
-      margin-bottom: 3mm;
-      letter-spacing: 0.2px;
-    }
+    .p3-icon { width: 48px; height: 48px; flex-shrink: 0; }
+    .p3-spec-item .lbl { font-size: 13.5px; color: var(--text-label-blue); margin-bottom: 3px; }
+    .p3-spec-item .val { font-size: 17px; font-weight: bold; color: #fff; line-height: 1.25; }
+    .p3-map-title { font-size: 18px; font-weight: bold; margin-bottom: 10px; }
     .p3-map-box {
       width: 100%;
-      height: 68mm;
+      height: 256px;
       border-radius: 12px;
       overflow: hidden;
       background: #0d2f4d;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      color: #d8ecf8;
-      font-size: 10pt;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      position: relative;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
     }
-    .p3-map-box img {
+    .p3-map-box img.map-photo {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      display: block;
+    }
+    .p3-map-pin {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -85%);
+      width: 34px;
+      height: 34px;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+      pointer-events: none;
+    }
+    .p3-map-badge {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .p3-map-badge small {
+      font-size: 10px;
+      color: #cbd5e1;
+      font-weight: 400;
     }
     .p3-3d-panel {
       position: absolute;
       right: 0;
-      bottom: 18mm;
-      width: 174mm;
-      height: 104mm;
+      bottom: 66px;
+      width: 658px;
+      height: 394px;
       background: var(--card-offwhite);
       border-top-left-radius: 16px;
       border-bottom-left-radius: 16px;
-      padding: 6mm;
+      padding: 22px;
       color: #000;
-      box-shadow: -4px 8px 24px rgba(0, 0, 0, 0.2);
     }
-    .p3-3d-panel h3 {
-      font-size: 14.5pt;
-      font-weight: bold;
-      color: var(--brand-blue-dark);
-      margin-bottom: 4mm;
-      letter-spacing: 0.4px;
-    }
+    .p3-3d-panel h3 { font-size: 19px; font-weight: bold; color: var(--brand-blue-dark); margin-bottom: 14px; }
     .p3-3d-inner {
       width: 100%;
-      height: 80mm;
+      height: 304px;
       background: var(--box-ice);
-      border: 1.8px dashed var(--border-indigo);
+      border: 2px dashed var(--border-indigo);
       border-radius: 10px;
       display: flex;
       flex-direction: column;
@@ -832,53 +679,29 @@
       justify-content: center;
       color: #216B8B;
       text-align: center;
-      padding: 6mm;
+      padding: 22px;
       overflow: hidden;
     }
-    .p3-3d-inner img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .p3-3d-inner strong {
-      font-size: 14.5pt;
-      margin-bottom: 2mm;
-    }
-    .p3-3d-inner span {
-      font-size: 10.5pt;
-      color: #4b7c96;
-    }
+    .p3-3d-inner img { width: 100%; height: 100%; object-fit: contain; }
+    .p3-3d-inner strong { font-size: 19px; margin-bottom: 6px; }
+    .p3-3d-inner span { font-size: 14px; color: #4b7c96; }
 
-    /* ==================== PAGE 4: COMMERCIAL OFFER (UPGRADED PAYMENT DETAILS) ==================== */
-    .content-pad {
-      padding: 17mm 10mm 14mm 10mm;
-    }
-    .serif-title {
-      font-family: var(--font-heading);
-      font-size: 24pt;
-      font-weight: bold;
-      line-height: 1.12;
-      color: #000;
-      margin-bottom: 2.5mm;
-    }
+    /* ==================== PAGE 4: COMMERCIAL OFFER ==================== */
+    .content-pad { padding: 64px 38px 52px 38px; }
+    .serif-title { font-family: var(--font-heading); font-size: 32px; font-weight: bold; line-height: 1.12; color: #000; margin-bottom: 9px; }
     .title-accent {
-      width: 24mm;
+      width: 90px;
       height: 3px;
       background: linear-gradient(90deg, var(--brand-blue) 0%, #fbbf24 100%);
       border-radius: 99px;
-      margin-bottom: 5mm;
+      margin-bottom: 18px;
     }
-    .p4-intro {
-      font-size: 11.2pt;
-      color: #475569;
-      line-height: 1.48;
-      margin-bottom: 5.5mm;
-    }
+    .p4-intro { font-size: 15px; color: #475569; line-height: 1.48; margin-bottom: 20px; }
     .commercial-table {
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      margin-bottom: 6.5mm;
+      margin-bottom: 24px;
       border-radius: 10px;
       overflow: hidden;
       border: 1px solid #d7e4ef;
@@ -886,31 +709,20 @@
     .commercial-table thead th {
       background: linear-gradient(90deg, var(--brand-blue) 0%, var(--table-header) 100%);
       color: #fff;
-      font-size: 13.5pt;
+      font-size: 18px;
       font-weight: bold;
       text-align: left;
-      padding: 3.6mm 7mm;
+      padding: 14px 26px;
     }
     .commercial-table thead th:last-child,
-    .commercial-table tbody td:last-child {
-      width: 38%;
-    }
-    .commercial-table tbody td {
-      padding: 3.3mm 7mm;
-      font-size: 12pt;
-      color: #334155;
-      border-top: 1px solid #e6eef5;
-    }
-    .commercial-table tbody tr:nth-child(odd) {
-      background: var(--row-mint);
-    }
-    .commercial-table tbody tr:nth-child(even) {
-      background: #ffffff;
-    }
+    .commercial-table tbody td:last-child { width: 38%; }
+    .commercial-table tbody td { padding: 13px 26px; font-size: 16px; color: #334155; border-top: 1px solid #e6eef5; }
+    .commercial-table tbody tr:nth-child(odd) { background: var(--row-mint); }
+    .commercial-table tbody tr:nth-child(even) { background: #ffffff; }
     .commercial-table tbody tr.total-row td {
       background: #e8f3fb;
       font-weight: 700;
-      font-size: 13pt;
+      font-size: 17px;
       color: var(--brand-blue-dark);
       border-top: 2px solid var(--brand-blue);
     }
@@ -918,34 +730,30 @@
     .p4-notes {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-left: 3.5px solid var(--brand-blue);
+      border-left: 4px solid var(--brand-blue);
       border-radius: 0 8px 8px 0;
-      padding: 3.2mm 4.5mm;
-      font-size: 9.8pt;
+      padding: 12px 16px;
+      font-size: 13px;
       color: #475569;
       line-height: 1.45;
-      margin-bottom: 6.5mm;
+      margin-bottom: 22px;
     }
-    .p4-notes strong {
-      display: block;
-      color: var(--brand-blue-dark);
-      margin-bottom: 1mm;
-    }
+    .p4-notes strong { display: block; color: var(--brand-blue-dark); margin-bottom: 4px; }
 
     .p4-subhead {
-      font-size: 13.5pt;
+      font-size: 18px;
       font-weight: 700;
       color: var(--brand-blue-dark);
-      margin: 5.5mm 0 2.8mm 0;
+      margin: 20px 0 10px 0;
       display: flex;
       align-items: center;
-      gap: 2.5mm;
+      gap: 9px;
     }
     .p4-subhead::before {
       content: "";
       display: inline-block;
-      width: 3.5mm;
-      height: 3.5mm;
+      width: 13px;
+      height: 13px;
       border-radius: 3px;
       background: var(--brand-blue);
     }
@@ -954,372 +762,183 @@
       background: #ffffff;
       border: 1px solid #dce6f0;
       border-radius: 9px;
-      padding: 3.2mm 5mm;
-      margin-bottom: 6mm;
+      padding: 12px 18px;
+      margin-bottom: 20px;
     }
-    .p4-list {
-      list-style: disc;
-      padding-left: 5mm;
-      font-size: 11pt;
-      color: #334155;
-      line-height: 1.6;
-    }
+    .p4-list { list-style: disc; padding-left: 18px; font-size: 14.5px; color: #334155; line-height: 1.6; }
 
-    /* Upgraded Executive Bank / Payment Details Card */
     .p4-bank-card {
       background: linear-gradient(180deg, #f8fbfe 0%, #f1f6fb 100%);
       border: 1px solid #cfe0ee;
       border-left: 4.5px solid var(--brand-blue);
       border-radius: 10px;
-      padding: 4mm 5.5mm;
+      padding: 15px 20px;
     }
     .p4-bank-note {
-      font-size: 10.2pt;
+      font-size: 13.5px;
       color: #475569;
-      margin-bottom: 2.8mm;
-      padding-bottom: 2.2mm;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
       border-bottom: 1px dashed #cbd5e1;
       font-weight: 600;
     }
-    .p4-bank-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 10.6pt;
-      line-height: 1.48;
-    }
-    .p4-bank-table td {
-      padding: 1.2mm 2mm 1.2mm 0;
-      vertical-align: top;
-      color: #1e293b;
-    }
-    .p4-bank-table td.b-lbl {
-      width: 42mm;
-      font-weight: 700;
-      color: var(--brand-blue-dark);
-      letter-spacing: 0.2px;
-    }
-    .p4-bank-table td.b-val {
-      font-weight: 600;
-      color: #0f172a;
-    }
+    .p4-bank-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.48; }
+    .p4-bank-table td { padding: 4.5px 8px 4.5px 0; vertical-align: top; color: #1e293b; }
+    .p4-bank-table td.b-lbl { width: 158px; font-weight: 700; color: var(--brand-blue-dark); }
+    .p4-bank-table td.b-val { font-weight: 600; color: #0f172a; }
 
-    /* ==================== PAGE 5: BILL OF MATERIAL ==================== */
+    /* ==================== PAGE 5: BILL OF MATERIAL (FULL-PAGE COVER) ==================== */
+    .bom-page-pad {
+      height: 1123px;
+      padding: 66px 22px 24px 22px;
+      display: flex;
+      flex-direction: column;
+    }
     .bom-table {
       width: 100%;
+      height: 965px;
       border-collapse: separate;
       border-spacing: 0;
-      margin-top: 2mm;
+      margin-top: 2px;
       border-radius: 9px;
       overflow: hidden;
       border: 1px solid #dce6f0;
     }
+    .bom-table thead tr {
+      height: 44px;
+    }
     .bom-table thead th {
       background: linear-gradient(90deg, var(--brand-blue) 0%, var(--table-header) 100%);
       color: #fff;
-      font-size: 11pt;
+      font-size: 15px;
       font-weight: bold;
-      padding: 2.6mm 3.2mm;
+      padding: 10px 14px;
       text-align: left;
     }
-    .bom-table thead th.center,
-    .bom-table tbody td.center {
-      text-align: center;
-    }
-    .bom-table tbody tr {
-      break-inside: avoid;
-    }
-    .bom-table tbody tr:nth-child(odd) {
-      background: #fff;
-    }
-    .bom-table tbody tr:nth-child(even) {
-      background: var(--row-grey);
-    }
+    .bom-table thead th.center, .bom-table tbody td.center { text-align: center; }
+    .bom-table tbody tr:nth-child(odd) { background: #fff; }
+    .bom-table tbody tr:nth-child(even) { background: var(--row-grey); }
     .bom-table tbody td {
-      padding: 3mm 3.2mm;
+      padding: 11px 14px;
       vertical-align: middle;
-      font-size: 8.9pt;
-      line-height: 1.36;
+      font-size: 13px;
+      line-height: 1.42;
       color: #1e293b;
       border-top: 1px solid #e6edf3;
     }
-    .bom-item-title {
-      font-weight: 700;
-      font-size: 9.5pt;
-      margin-bottom: 0.8mm;
-      color: #000;
-    }
-    .bom-make-logos {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 2mm;
-    }
-    .bom-make-logos img {
-      max-height: 10.5mm;
-      max-width: 24mm;
-      object-fit: contain;
-    }
+    .bom-item-title { font-weight: 700; font-size: 14px; margin-bottom: 3px; color: #000; }
+    .bom-make-logos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+    .bom-make-logos img { max-height: 46px; max-width: 96px; object-fit: contain; }
 
-    /* ==================== PAGE 6 (FIXED): PROJECT TIMELINE & SCOPE ==================== */
-    .p7-intro {
-      font-size: 11.2pt;
-      color: #475569;
-      margin-bottom: 5mm;
-    }
-    .p7-roadmap-wrap {
-      width: 100%;
-      margin: 2mm 0 7mm 0;
-      text-align: center;
-    }
-    .p7-scope-title {
-      font-family: var(--font-heading);
-      font-size: 20pt;
-      font-weight: bold;
-      margin: 3mm 0 2mm 0;
-      color: #000;
-    }
+    /* ==================== PAGE 6: TIMELINE & SCOPE ==================== */
+    .p7-intro { font-size: 15px; color: #475569; margin-bottom: 18px; }
+    .p7-roadmap-wrap { width: 100%; margin: 6px 0 24px 0; text-align: center; }
+    .p7-scope-title { font-family: var(--font-heading); font-size: 27px; font-weight: bold; margin: 10px 0 8px 0; color: #000; }
     .p7-scope-box {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-left: 3.5px solid var(--brand-blue);
+      border-left: 4px solid var(--brand-blue);
       border-radius: 0 9px 9px 0;
-      padding: 3.5mm 5mm;
-      margin-bottom: 4.5mm;
+      padding: 13px 18px;
+      margin-bottom: 16px;
     }
-    .p7-scope-sub {
-      font-size: 12.5pt;
-      font-weight: 700;
-      color: var(--brand-blue-dark);
-      margin-bottom: 2mm;
-    }
-    .p7-ol {
-      padding-left: 5.5mm;
-      font-size: 10.5pt;
-      line-height: 1.48;
-      color: #1e293b;
-    }
-    .p7-ol li {
-      margin-bottom: 1.2mm;
-    }
+    .p7-scope-sub { font-size: 16.5px; font-weight: 700; color: var(--brand-blue-dark); margin-bottom: 7px; }
+    .p7-ol { padding-left: 20px; font-size: 14px; line-height: 1.5; color: #1e293b; }
+    .p7-ol li { margin-bottom: 4px; }
 
-    /* ==================== PAGE 7 (FIXED): TERMS & CONDITIONS ==================== */
+    /* ==================== PAGE 7: TERMS & CONDITIONS ==================== */
     .p9-top {
-      width: 210mm;
-      height: 213mm;
+      width: 794px;
+      height: 805px;
       background: linear-gradient(180deg, #005B9A 0%, #004476 100%);
       color: #fff;
-      padding: 18mm 12mm 12mm 12mm;
+      padding: 68px 45px 45px 45px;
       position: relative;
     }
-    .p9-top h2 {
-      font-family: var(--font-heading);
-      font-size: 25pt;
-      font-weight: bold;
-      line-height: 1.12;
-      margin-bottom: 3mm;
-    }
-    .p9-accent {
-      width: 28mm;
-      height: 3px;
-      background: linear-gradient(90deg, #fbbf24 0%, #ffffff 100%);
-      border-radius: 99px;
-      margin-bottom: 7mm;
-    }
-    .p9-ul {
-      list-style: disc;
-      padding-left: 5.5mm;
-      font-size: 11.4pt;
-      line-height: 1.56;
-      color: #eef9ff;
-    }
-    .p9-ul li {
-      margin-bottom: 3mm;
-    }
-    .p9-photo {
-      width: 210mm;
-      height: 84mm;
-      background: #1b4965;
-      overflow: hidden;
-      border-top: 3px solid #fbbf24;
-    }
-    .p9-photo img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .p9-top h2 { font-family: var(--font-heading); font-size: 34px; font-weight: bold; line-height: 1.12; margin-bottom: 10px; }
+    .p9-accent { width: 106px; height: 3px; background: linear-gradient(90deg, #fbbf24 0%, #ffffff 100%); border-radius: 99px; margin-bottom: 26px; }
+    .p9-ul { list-style: disc; padding-left: 20px; font-size: 15px; line-height: 1.56; color: #eef9ff; }
+    .p9-ul li { margin-bottom: 11px; }
+    .p9-photo { width: 794px; height: 318px; background: #1b4965; overflow: hidden; border-top: 3px solid #fbbf24; }
+    .p9-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    /* ==================== PAGE 8 (FIXED): THANK YOU ==================== */
+    /* ==================== PAGE 8: THANK YOU ==================== */
     .p10-top-accent {
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      height: 6mm;
+      height: 22px;
       background: linear-gradient(90deg, var(--brand-blue) 0%, var(--logo-blue) 75%, #fbbf24 100%);
     }
     .p10-logo-box {
       position: absolute;
-      top: 46mm;
-      left: 22mm;
-      width: 95mm;
-      height: 50mm;
+      top: 174px;
+      left: 83px;
+      width: 359px;
+      height: 189px;
       display: flex;
       align-items: center;
       justify-content: flex-start;
     }
-    .p10-logo-box img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      object-position: left center;
-    }
+    .p10-logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; object-position: left center; }
     .p10-thankyou {
       position: absolute;
-      top: 108mm;
-      left: 21mm;
+      top: 408px;
+      left: 79px;
       font-family: var(--font-heading);
-      font-size: 60pt;
+      font-size: 80px;
       font-weight: bold;
       line-height: 1.02;
       color: #000;
     }
     .p10-accent-line {
       position: absolute;
-      top: 162mm;
-      left: 21mm;
-      width: 44mm;
-      height: 3.5px;
+      top: 612px;
+      left: 79px;
+      width: 166px;
+      height: 4px;
       background: linear-gradient(90deg, var(--brand-blue) 0%, #fbbf24 100%);
       border-radius: 99px;
     }
     .p10-contact {
       position: absolute;
-      top: 176mm;
-      left: 21mm;
-      right: 15mm;
+      top: 665px;
+      left: 79px;
+      right: 56px;
       background: #f8fafc;
       border: 1px solid #dce6f0;
-      border-left: 4.5px solid var(--brand-blue);
+      border-left: 5px solid var(--brand-blue);
       border-radius: 0 12px 12px 0;
-      padding: 5.5mm 6mm;
+      padding: 20px 22px;
     }
-    .p10-contact h3 {
-      font-size: 16pt;
-      font-weight: 700;
-      color: var(--brand-blue-dark);
-      margin-bottom: 3.5mm;
-    }
-    .p10-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 10.8pt;
-      line-height: 1.48;
-      color: #1e293b;
-    }
-    .p10-table td {
-      padding: 1.8mm 3mm 1.8mm 0;
-      vertical-align: top;
-    }
-    .p10-table td.lbl {
-      font-weight: 700;
-      width: 24mm;
-      color: #000;
-    }
-    .p10-table td.addr-col1 {
-      width: 72mm;
-      padding-right: 5mm;
-    }
+    .p10-contact h3 { font-size: 21px; font-weight: 700; color: var(--brand-blue-dark); margin-bottom: 12px; }
+    .p10-table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.48; color: #1e293b; }
+    .p10-table td { padding: 6px 10px 6px 0; vertical-align: top; }
+    .p10-table td.lbl { font-weight: 700; width: 90px; color: #000; }
 
-    /* ==================== MOBILE RESPONSIVENESS (ZERO OVERFLOW / OVERLAP) ==================== */
+    /* ==================== MOBILE RESPONSIVENESS ==================== */
     @media (max-width: 820px) {
-      .form-wrapper {
-        margin: 12px auto 22px auto;
-        padding: 0 10px;
-      }
-      .form-topbar {
-        padding: 16px;
-        border-radius: 12px 12px 0 0;
-      }
-      .form-topbar h1 {
-        font-size: 17px;
-      }
-      .topbar-actions {
-        width: 100%;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-      }
-      .form-body {
-        padding: 14px 12px;
-        border-radius: 0 0 12px 12px;
-      }
-      .form-section {
-        padding: 14px 12px;
-        margin-bottom: 14px;
-      }
-      .grid-2, .grid-3, .grid-4, .calc-bar {
-        grid-template-columns: 1fr;
-        gap: 10px;
-      }
+      .form-wrapper { margin: 12px auto 22px auto; padding: 0 10px; }
+      .form-topbar { padding: 16px; border-radius: 12px 12px 0 0; }
+      .topbar-logo-wrap { height: 42px; padding: 3px 6px; }
+      .form-topbar h1 { font-size: 16px; }
+      .form-topbar p { font-size: 11.5px; }
+      .topbar-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+      .form-body { padding: 14px 12px; border-radius: 0 0 12px 12px; }
+      .form-section { padding: 14px 12px; margin-bottom: 14px; }
+      .grid-2, .grid-3, .grid-4, .calc-bar { grid-template-columns: 1fr; gap: 10px; }
       .field input[type="text"],
       .field input[type="number"],
+      .field input[type="date"],
       .field select,
-      .field textarea {
-        font-size: 15px; /* Prevents mobile Safari auto-zoom */
-      }
-      .form-bottom-bar {
-        flex-direction: column-reverse;
-      }
-      .form-bottom-bar button {
-        width: 100%;
-      }
-      .preview-header-wrap {
-        padding: 0 10px;
-      }
-      .preview-header {
-        flex-direction: column;
-        align-items: stretch;
-        text-align: center;
-        padding: 12px 14px;
-      }
-      .preview-header button {
-        width: 100%;
-      }
-      .preview-container {
-        padding: 0 10px 36px 10px;
-      }
-    }
-
-    /* ==================== PRINT MODE (100% FULL-SIZE A4 ON DESKTOP & MOBILE) ==================== */
-    @media print {
-      html, body {
-        background: none !important;
-        overflow: visible !important;
-      }
-      .form-wrapper,
-      .preview-header-wrap {
-        display: none !important;
-      }
-      .preview-container {
-        padding: 0 !important;
-        overflow: visible !important;
-      }
-      .scale-holder {
-        width: 210mm !important;
-        height: auto !important;
-        margin: 0 !important;
-      }
-      .pages-stack {
-        transform: none !important;
-        width: 210mm !important;
-        gap: 0 !important;
-        margin: 0 !important;
-      }
-      .pdf-page {
-        margin: 0 !important;
-        box-shadow: none !important;
-      }
+      .field textarea { font-size: 15px; }
+      .form-bottom-bar { flex-direction: column-reverse; }
+      .form-bottom-bar button { width: 100%; }
+      .preview-header-wrap { padding: 0 10px; }
+      .preview-header { flex-direction: column; align-items: stretch; text-align: center; padding: 12px 14px; }
+      .preview-header button { width: 100%; }
+      .preview-container { padding: 0 8px 36px 8px; }
     }
   </style>
 </head>
@@ -1329,159 +948,178 @@
 <div class="form-wrapper">
   <div class="form-topbar">
     <div class="topbar-brand">
-      <div class="topbar-dot"></div>
+      <div class="topbar-logo-wrap">
+        <img class="company-logo-img" alt="The Patidar Solar Solutions Logo" />
+      </div>
       <div>
         <h1>The Patidar Solar Solutions — Proposal Generator</h1>
-        <p>Form fill karein → Live 8-Page A4 Preview dekhein → Exact PDF download karein</p>
+        <p>Configure project details, preview the proposal, and download a print-ready PDF.</p>
       </div>
     </div>
     <div class="topbar-actions">
-      <a href="#live-preview" class="btn-secondary">Live Preview ↓</a>
-      <button type="button" class="btn-primary" onclick="downloadPdf()">Download PDF</button>
+      <a href="#live-preview" class="btn-secondary">Preview Proposal</a>
+      <button type="button" class="btn-primary pdf-dl-btn" onclick="downloadPdfDirect(this)">Download PDF</button>
     </div>
   </div>
 
   <div class="form-body">
-    <!-- SECTION 1: COVER, CLIENT & WELCOME GREETING DETAILS -->
+    <!-- SECTION 1 -->
     <div class="form-section">
       <div class="form-section-title">
         <span class="step-badge">1</span>
-        Cover Page, Client Details &amp; Welcome Name (Page 1 &amp; Page 2)
+        Client &amp; Project Information
       </div>
       <div class="grid-3">
         <div class="field">
-          <label>Client / Company Name (Page 1)</label>
-          <input type="text" id="in_client_name" value="SOLUTION EXPERTS PLAST" oninput="syncAll()" />
+          <label>Client / Company Name</label>
+          <input type="text" id="in_client_name" placeholder="Enter client or company name" oninput="syncAll()" />
         </div>
         <div class="field">
-          <label>Welcome Greeting Name — "Hello ..." (Page 2)</label>
-          <input type="text" id="in_welcome_name" value="SOLUTION EXPERTS PLAST" placeholder="Owner ya Company Name" oninput="syncAll()" />
+          <label>Recipient Name (for Welcome Letter)</label>
+          <input type="text" id="in_welcome_name" placeholder="Enter owner or contact person name" oninput="syncAll()" />
         </div>
         <div class="field">
           <label>Client Phone</label>
-          <input type="text" id="in_client_phone" value="+916264910897" oninput="syncAll()" />
+          <input type="text" id="in_client_phone" placeholder="+91 00000 00000" oninput="syncAll()" />
         </div>
       </div>
       <div class="grid-4">
         <div class="field">
           <label>City / Location</label>
-          <input type="text" id="in_client_city" value="BETMA" oninput="syncAll()" />
+          <input type="text" id="in_client_city" placeholder="Enter city or town" oninput="syncAll()" />
         </div>
         <div class="field">
           <label>Plant Capacity (kW / kWp)</label>
-          <input type="number" id="in_capacity" value="150" min="1" step="0.5" oninput="syncAll()" />
+          <input type="number" id="in_capacity" min="0" step="0.5" placeholder="Enter capacity (e.g. 10, 50, 100)" oninput="syncAll()" />
         </div>
         <div class="field">
           <label>Proposal Date</label>
-          <input type="text" id="in_date" value="19/12/2025" oninput="syncAll()" />
+          <input type="date" id="in_date" oninput="syncAll()" onchange="syncAll()" />
         </div>
         <div class="field">
           <label>Client GSTIN (Optional)</label>
-          <input type="text" id="in_client_gstin" value="" placeholder="Khali chhodne par hide rahega" oninput="syncAll()" />
+          <input type="text" id="in_client_gstin" placeholder="Enter 15-digit GSTIN (Optional)" oninput="syncAll()" />
         </div>
       </div>
     </div>
 
-    <!-- SECTION 2: PROJECT SPECIFICATIONS -->
+    <!-- SECTION 2: TECHNICAL SPECIFICATIONS & SITE LAYOUT -->
     <div class="form-section">
       <div class="form-section-title">
         <span class="step-badge">2</span>
-        Project Specifications, Map &amp; 3D Design (Page 3)
+        Technical Specifications &amp; Site Layout
       </div>
       <div class="grid-3">
         <div class="field">
           <label>Structure Type</label>
           <select id="in_structure" onchange="syncAll()">
-            <option value="Metal Shed" selected>Metal Shed</option>
-            <option value="RCC Flat Roof">RCC Flat Roof</option>
-            <option value="Elevated Structure">Elevated Structure</option>
-            <option value="Ground Mounted">Ground Mounted</option>
+            <option value="None" selected>None</option>
+            <option value="Metal Sheet / Tin Shed (Rail Mount)">Metal Sheet / Tin Shed (Rail Mount)</option>
+            <option value="RCC Flat Roof (Low-Rise Fixed Tilt)">RCC Flat Roof (Low-Rise Fixed Tilt)</option>
+            <option value="Elevated RCC Structure (High-Rise)">Elevated RCC Structure (High-Rise)</option>
+            <option value="Standing Seam (Non-Penetrating)">Standing Seam (Non-Penetrating)</option>
+            <option value="Ballasted (Non-Penetrating)">Ballasted (Non-Penetrating)</option>
+            <option value="Pitched / Tiled Roof">Pitched / Tiled Roof</option>
+            <option value="Asbestos Sheet Roof">Asbestos Sheet Roof</option>
+            <option value="Ground Mounted (Fixed Tilt)">Ground Mounted (Fixed Tilt)</option>
+            <option value="Seasonal / Adjustable Tilt">Seasonal / Adjustable Tilt</option>
+            <option value="Single-Axis / Dual-Axis Tracker">Single-Axis / Dual-Axis Tracker</option>
+            <option value="Solar Carport / Canopy">Solar Carport / Canopy</option>
+            <option value="Pole Mounted">Pole Mounted</option>
+            <option value="Floating Solar Structure">Floating Solar Structure</option>
           </select>
         </div>
         <div class="field">
           <label>Inverter Details</label>
           <select id="in_inverter" onchange="syncAll()">
-            <option value="String Inverter" selected>String Inverter</option>
-            <option value="Central Inverter">Central Inverter</option>
-            <option value="Hybrid Inverter">Hybrid Inverter</option>
+            <option value="None" selected>None</option>
+            <option value="On-Grid String Inverter">On-Grid String Inverter</option>
+            <option value="Three-Phase String Inverter">Three-Phase String Inverter</option>
+            <option value="Single-Phase String Inverter">Single-Phase String Inverter</option>
+            <option value="On-Grid Central Inverter">On-Grid Central Inverter</option>
+            <option value="Hybrid Solar Inverter">Hybrid Solar Inverter</option>
+            <option value="Off-Grid Solar Inverter">Off-Grid Solar Inverter</option>
             <option value="Micro Inverter">Micro Inverter</option>
+            <option value="Battery / Storage Inverter">Battery / Storage Inverter</option>
           </select>
         </div>
         <div class="field">
-          <label>Location Caption</label>
-          <input type="text" id="in_map_label" value="Betma, Indore (Madhya Pradesh)" oninput="syncAll()" />
+          <label>Project Location</label>
+          <input type="text" id="in_map_label" placeholder="Enter site address or city name" oninput="syncAll()" />
+          <button type="button" class="btn-map" id="btnFetchMap" onclick="fetchSatelliteMap()">Load Satellite View</button>
+          <span class="map-status" id="mapStatus"></span>
         </div>
       </div>
       <div class="grid-2">
         <div class="field">
-          <label>Upload Site Satellite Map Screenshot</label>
-          <input type="file" accept="image/*" onchange="loadBoxImg(this, 'p3-map-container')" />
+          <label>Site Satellite Map (Optional)</label>
+          <input type="file" accept="image/*" onchange="uploadMapImg(this)" />
         </div>
         <div class="field">
-          <label>Upload 3D Solar Layout Image</label>
+          <label>3D Solar Plant Layout (Optional)</label>
           <input type="file" accept="image/*" onchange="loadBoxImg(this, 'p3-3d-container')" />
         </div>
       </div>
     </div>
 
-    <!-- SECTION 3: COMMERCIAL OFFER (BASIC COST + GST = TOTAL) -->
+    <!-- SECTION 3: COMMERCIAL OFFER -->
     <div class="form-section">
       <div class="form-section-title">
         <span class="step-badge">3</span>
-        Commercial Offer — Basic Cost &amp; GST Calculator (Page 4)
+        Commercial Offer &amp; Tax Calculation
       </div>
       <div class="grid-2">
         <div class="field">
           <label>Basic System Cost (INR)</label>
-          <input type="number" id="in_basic_cost" value="4040404.04" step="1000" oninput="syncAll()" />
+          <input type="number" id="in_basic_cost" step="1000" placeholder="Enter basic cost in INR" oninput="syncAll()" />
         </div>
         <div class="field">
           <label>GST Rate (%)</label>
-          <input type="number" id="in_gst_rate" value="8.9" step="0.1" oninput="syncAll()" />
+          <input type="number" id="in_gst_rate" step="0.1" placeholder="Enter GST % (e.g. 8.9 or 13.8)" oninput="syncAll()" />
         </div>
       </div>
 
       <div class="calc-bar">
         <div class="calc-item">
           <span>Basic System Cost</span>
-          <strong id="calc_basic_ui">₹40,40,404.04</strong>
+          <strong id="calc_basic_ui">₹0</strong>
         </div>
         <div class="calc-item">
-          <span>Tax GST (Auto)</span>
-          <strong id="calc_gst_ui">₹3,59,596</strong>
+          <span>Applicable GST</span>
+          <strong id="calc_gst_ui">₹0</strong>
         </div>
         <div class="calc-item highlight">
-          <span>Total Project Cost (Auto)</span>
-          <strong id="calc_total_ui">₹44,00,000</strong>
+          <span>Total Project Cost</span>
+          <strong id="calc_total_ui">₹0</strong>
         </div>
       </div>
     </div>
 
-    <!-- SECTION 4: BILL OF MATERIAL (MANUAL QTY, LOGO ONLY IN MAKE, BLANK IF UNFILLED) -->
+    <!-- SECTION 4: BILL OF MATERIAL -->
     <div class="form-section">
       <div class="form-section-title">
         <span class="step-badge">4</span>
-        Bill of Material — Dynamic Rows &amp; Make Logos Upload (Page 5)
+        Bill of Material (BOM)
       </div>
       <div id="bom-form-list"></div>
-      <button type="button" class="btn-add" onclick="addBomItem()">+ Add New BOM Row</button>
+      <button type="button" class="btn-add" onclick="addBomItem()">+ Add Component</button>
     </div>
 
     <div class="form-bottom-bar">
       <button type="button" class="btn-ghost" onclick="location.reload()">Reset Form</button>
-      <button type="button" class="btn-blue" onclick="downloadPdf()">Download / Print Exact 8-Page PDF</button>
+      <button type="button" class="btn-blue pdf-dl-btn" onclick="downloadPdfDirect(this)">Download Proposal PDF</button>
     </div>
   </div>
 </div>
 
-<!-- ==================== LIVE 8-PAGE A4 PREVIEW (AUTO-SCALED ON MOBILE, 100% EXACT PDF) ==================== -->
+<!-- ==================== LIVE 8-PAGE A4 PREVIEW ==================== -->
 <div id="live-preview" class="preview-header-wrap">
   <div class="preview-header">
     <div>
-      <strong>Live 8-Page A4 Proposal Preview</strong>
-      <small>Print dialog mein Margins: <b>None</b> &amp; Background Graphics: <b>ON</b> rakhein — PDF bilkul preview jaisa aayega</small>
+      <strong>Proposal Preview</strong>
+      <small>Review all pages below before downloading the final proposal.</small>
     </div>
-    <button type="button" class="btn-primary" onclick="downloadPdf()">Download PDF</button>
+    <button type="button" class="btn-primary pdf-dl-btn" onclick="downloadPdfDirect(this)">Download PDF</button>
   </div>
 </div>
 
@@ -1492,17 +1130,17 @@
       <!-- ==================== PAGE 1: COVER ==================== -->
       <section class="pdf-page">
         <div class="p1-hero">
-          <img class="cover-banner-img" alt="Solar Cover Banner" />
+          <img class="cover-banner-img" crossorigin="anonymous" alt="Solar Cover Banner" />
         </div>
         <div class="p1-bottom"></div>
 
         <div class="p1-logo-box">
-          <img class="company-logo-img" alt="The Patidar Solar Solutions Logo" />
+          <img class="company-logo-img" crossorigin="anonymous" alt="The Patidar Solar Solutions Logo" />
         </div>
 
         <div class="p1-blue-card">
           <div>
-            <div class="p1-kw"><span class="out_cap"></span> kWp</div>
+            <div class="p1-kw"><span class="out_cap">0</span> kWp</div>
             <div class="p1-proposal-title">SOLAR PROPOSAL</div>
             <div class="p1-divider"></div>
           </div>
@@ -1528,30 +1166,25 @@
             <tr><td class="lbl">GSTIN</td><td colspan="2" class="company-gstin"></td></tr>
             <tr>
               <td class="lbl">Address</td>
-              <td style="width:72mm; padding-right:4mm;">
-                <strong>Head Office:</strong><br/>
+              <td colspan="2">
                 <span class="company-head-office"></span>
-              </td>
-              <td>
-                <strong>Branch Office 1:</strong><br/>
-                <span class="company-branch-office"></span>
               </td>
             </tr>
           </table>
         </div>
       </section>
 
-      <!-- ==================== PAGE 2: WELCOME LETTER (FIXED CONTENT, ONLY HELLO NAME DYNAMIC) ==================== -->
+      <!-- ==================== PAGE 2: WELCOME LETTER ==================== -->
       <section class="pdf-page">
         <div class="p2-bg">
           <div class="p2-card">
             <div class="p2-logo-wrap">
-              <img class="company-logo-img" alt="The Patidar Solar Solutions Logo" />
+              <img class="company-logo-img" crossorigin="anonymous" alt="The Patidar Solar Solutions Logo" />
             </div>
             <div class="p2-body">
               <div class="p2-title">Welcome</div>
               <div class="p2-title-accent"></div>
-              <div class="p2-greet">Hello <span id="out_welcome_name"></span>,</div>
+              <div class="p2-greet" id="out_welcome_greeting">Hello,</div>
               <p>
                 It has been a privilege to understand your requirement and give you the best solution for you.
                 As required, we have committed to the highest level of quality. That's why we select the best
@@ -1570,8 +1203,7 @@
               <div class="p2-sign">
                 <div>Best regards,</div>
                 <strong>THE PATIDAR SOLAR SOLUTIONS</strong><br/>
-                <span class="company-welcome-phone"></span><br/>
-                <span>The Patidar Solar Solutions</span>
+                <span class="company-welcome-phone"></span>
               </div>
             </div>
             <div class="p2-bottom-line"></div>
@@ -1582,10 +1214,10 @@
       <!-- ==================== PAGE 3: PROJECT SPECIFICATIONS ==================== -->
       <section class="pdf-page">
         <div class="p3-banner">
-          <img class="specs-banner-img bg-img" alt="Solar Field Banner" />
+          <img class="specs-banner-img bg-img" crossorigin="anonymous" alt="Solar Field Banner" />
           <h1>Project<strong>Specifications</strong></h1>
           <div class="top-right-logo on-dark">
-            <img class="company-logo-img" alt="The Patidar Solar Solutions Logo" />
+            <img class="company-logo-img" crossorigin="anonymous" alt="The Patidar Solar Solutions Logo" />
           </div>
         </div>
 
@@ -1602,11 +1234,11 @@
                 </svg>
                 <div>
                   <div class="lbl">Plant Capacity</div>
-                  <div class="val"><span class="out_cap"></span> KW</div>
+                  <div class="val"><span class="out_cap">0</span> KW</div>
                 </div>
               </div>
 
-              <div class="p3-spec-item">
+              <div class="p3-spec-item" id="spec_structure_card" style="display:none;">
                 <svg class="p3-icon" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.5">
                   <polyline points="8,28 32,10 56,28"/>
                   <rect x="14" y="28" width="36" height="24"/>
@@ -1618,7 +1250,7 @@
                 </div>
               </div>
 
-              <div class="p3-spec-item">
+              <div class="p3-spec-item" id="spec_inverter_card" style="display:none;">
                 <svg class="p3-icon" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.5">
                   <rect x="14" y="10" width="36" height="44" rx="4"/>
                   <rect x="22" y="18" width="20" height="12"/>
@@ -1634,9 +1266,14 @@
             <div>
               <div class="p3-map-title">Project Location</div>
               <div class="p3-map-box" id="p3-map-container">
-                <div>
-                  <strong>Site Satellite Map</strong><br/>
-                  <span id="out_map_label"></span>
+                <img id="p3_map_img" class="map-photo" crossorigin="anonymous" alt="Site Satellite Map" />
+                <svg id="p3_map_pin" class="p3-map-pin" viewBox="0 0 24 24" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.6">
+                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                  <circle cx="12" cy="9" r="2.6" fill="#FFFFFF" stroke="none"/>
+                </svg>
+                <div class="p3-map-badge" id="p3_map_badge">
+                  <span id="out_map_label">Madhya Pradesh, India</span>
+                  <small>Satellite View</small>
                 </div>
               </div>
             </div>
@@ -1646,23 +1283,23 @@
             <h3>INTERACTIVE 3D DESIGN</h3>
             <div class="p3-3d-inner" id="p3-3d-container">
               <strong>Design Preview Unavailable</strong>
-              <span>Upload a 3D layout image in Section 2 above to display it here.</span>
+              <span>3D plant layout will be provided following detailed site assessment.</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== PAGE 4: COMMERCIAL OFFER (UPGRADED PAYMENT DETAILS) ==================== -->
+      <!-- ==================== PAGE 4: COMMERCIAL OFFER ==================== -->
       <section class="pdf-page">
         <div class="top-right-logo">
-          <img class="company-logo-img" alt="The Patidar Solar Solutions Logo" />
+          <img class="company-logo-img" crossorigin="anonymous" alt="The Patidar Solar Solutions Logo" />
         </div>
 
         <div class="content-pad">
           <div class="serif-title">Commercial<br/>Offer</div>
           <div class="title-accent"></div>
           <p class="p4-intro">
-            Price quote for total EPC services for <span class="out_cap"></span> KW Solar PV plant
+            Price quote for total EPC services for <span class="out_cap">0</span> KW Solar PV plant
             as per the mentioned scope of work on turnkey basis as below:
           </p>
 
@@ -1676,19 +1313,19 @@
             <tbody>
               <tr>
                 <td>Plant Capacity</td>
-                <td><span class="out_cap"></span> KW</td>
+                <td><span class="out_cap">0</span> KW</td>
               </tr>
               <tr>
                 <td>Basic System Cost</td>
-                <td id="out_basic_cost"></td>
+                <td id="out_basic_cost">0</td>
               </tr>
               <tr>
-                <td>Tax GST (<span id="out_gst_rate"></span>%)</td>
-                <td id="out_gst_amt"></td>
+                <td>Tax GST (<span id="out_gst_rate">0</span>%)</td>
+                <td id="out_gst_amt">0</td>
               </tr>
               <tr class="total-row">
                 <td>Total Project Cost</td>
-                <td id="out_total_cost"></td>
+                <td id="out_total_cost">0</td>
               </tr>
             </tbody>
           </table>
@@ -1713,48 +1350,27 @@
           <div class="p4-bank-card">
             <div class="p4-bank-note">Payment can be made via NEFT / RTGS / Cheque or Cash</div>
             <table class="p4-bank-table">
-              <tr>
-                <td class="b-lbl">BANK NAME</td>
-                <td class="b-val bank-name"></td>
-              </tr>
-              <tr>
-                <td class="b-lbl">ACCOUNT NAME</td>
-                <td class="b-val bank-acc-name"></td>
-              </tr>
-              <tr>
-                <td class="b-lbl">ACCOUNT NO.</td>
-                <td class="b-val bank-acc-no"></td>
-              </tr>
-              <tr>
-                <td class="b-lbl">IFSC CODE</td>
-                <td class="b-val bank-ifsc"></td>
-              </tr>
-              <tr>
-                <td class="b-lbl">SWIFT CODE</td>
-                <td class="b-val bank-swift"></td>
-              </tr>
-              <tr>
-                <td class="b-lbl">BRANCH</td>
-                <td class="b-val bank-branch"></td>
-              </tr>
-              <tr>
-                <td class="b-lbl">GSTIN</td>
-                <td class="b-val company-gstin"></td>
-              </tr>
+              <tr><td class="b-lbl">BANK NAME</td><td class="b-val bank-name"></td></tr>
+              <tr><td class="b-lbl">ACCOUNT NAME</td><td class="b-val bank-acc-name"></td></tr>
+              <tr><td class="b-lbl">ACCOUNT NO.</td><td class="b-val bank-acc-no"></td></tr>
+              <tr><td class="b-lbl">IFSC CODE</td><td class="b-val bank-ifsc"></td></tr>
+              <tr><td class="b-lbl">SWIFT CODE</td><td class="b-val bank-swift"></td></tr>
+              <tr><td class="b-lbl">BRANCH</td><td class="b-val bank-branch"></td></tr>
+              <tr><td class="b-lbl">GSTIN</td><td class="b-val company-gstin"></td></tr>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ==================== PAGE 5: BILL OF MATERIAL (DYNAMIC LOGOS ONLY IN MAKE) ==================== -->
+      <!-- ==================== PAGE 5: BILL OF MATERIAL (FULL-PAGE COVER) ==================== -->
       <section class="pdf-page">
-        <div class="top-right-logo" style="top: 6mm;">
-          <img class="company-logo-img" alt="The Patidar Solar Solutions Logo" />
+        <div class="top-right-logo" style="top: 16px; right: 22px; height: 74px;">
+          <img class="company-logo-img" crossorigin="anonymous" alt="The Patidar Solar Solutions Logo" />
         </div>
 
-        <div class="content-pad" style="padding: 22mm 8mm 14mm 8mm;">
+        <div class="bom-page-pad">
           <div class="serif-title">Bill of Material</div>
-          <div class="title-accent" style="margin-bottom:3.5mm;"></div>
+          <div class="title-accent" style="margin-bottom:10px;"></div>
           <table class="bom-table">
             <thead>
               <tr>
@@ -1772,12 +1388,12 @@
       <!-- ==================== PAGE 6 (FIXED): PROJECT TIMELINE & SCOPE ==================== -->
       <section class="pdf-page">
         <div class="top-right-logo">
-          <img class="company-logo-img" alt="The Patidar Solar Solutions Logo" />
+          <img class="company-logo-img" crossorigin="anonymous" alt="The Patidar Solar Solutions Logo" />
         </div>
 
         <div class="content-pad">
           <div class="serif-title">Project<br/>Timeline</div>
-          <div class="title-accent" style="margin-bottom:3.5mm;"></div>
+          <div class="title-accent" style="margin-bottom:14px;"></div>
           <p class="p7-intro">The proposed project timelines are shown in the figure below:</p>
 
           <div class="p7-roadmap-wrap">
@@ -1865,7 +1481,7 @@
       <section class="pdf-page">
         <div class="p9-top">
           <div class="top-right-logo on-dark">
-            <img class="company-logo-img" alt="The Patidar Solar Solutions Logo" />
+            <img class="company-logo-img" crossorigin="anonymous" alt="The Patidar Solar Solutions Logo" />
           </div>
 
           <h2>Solar<br/>Terms &amp;<br/>Conditions</h2>
@@ -1884,7 +1500,7 @@
           </ul>
         </div>
         <div class="p9-photo">
-          <img class="terms-photo-img" alt="Solar Rooftop Installation" />
+          <img class="terms-photo-img" crossorigin="anonymous" alt="Solar Rooftop Installation" />
         </div>
       </section>
 
@@ -1893,7 +1509,7 @@
         <div class="p10-top-accent"></div>
 
         <div class="p10-logo-box">
-          <img class="company-logo-img" alt="The Patidar Solar Solutions Logo" />
+          <img class="company-logo-img" crossorigin="anonymous" alt="The Patidar Solar Solutions Logo" />
         </div>
 
         <div class="p10-thankyou">Thank<br/>You!</div>
@@ -1902,31 +1518,13 @@
         <div class="p10-contact">
           <h3>Contact Us</h3>
           <table class="p10-table">
-            <tr>
-              <td class="lbl">Phone</td>
-              <td colspan="2" class="company-phones"></td>
-            </tr>
-            <tr>
-              <td class="lbl">Website</td>
-              <td colspan="2" class="company-website"></td>
-            </tr>
-            <tr>
-              <td class="lbl">Email</td>
-              <td colspan="2" class="company-email"></td>
-            </tr>
-            <tr>
-              <td class="lbl">GSTIN</td>
-              <td colspan="2" class="company-gstin"></td>
-            </tr>
+            <tr><td class="lbl">Phone</td><td colspan="2" class="company-phones"></td></tr>
+            <tr><td class="lbl">Website</td><td colspan="2" class="company-website"></td></tr>
+            <tr><td class="lbl">Email</td><td colspan="2" class="company-email"></td></tr>
             <tr>
               <td class="lbl">Address</td>
-              <td class="addr-col1">
-                <strong>Head Office:</strong><br/>
+              <td colspan="2">
                 <span class="company-head-office"></span>
-              </td>
-              <td>
-                <strong>Branch Office 1:</strong><br/>
-                <span class="company-branch-office"></span>
               </td>
             </tr>
           </table>
@@ -1939,40 +1537,49 @@
 
 <script>
   // =========================================================================
-  // 1. APNE IMAGES, COMPANY DETAILS, GSTIN & BANK DETAILS YAHAN SET KAREIN
+  // 1. COMPANY CONFIG (IMAGES, DUMMY SATELLITE MAP, GSTIN & BANK DETAILS)
   // =========================================================================
   const CONFIG = {
     COMPANY_LOGO_URL: "./logo.png",
-    COVER_BANNER_URL: "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1600&q=80",
-    SPECS_BANNER_URL: "https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?auto=format&fit=crop&w=1600&q=80",
-    TERMS_PHOTO_URL: "https://images.unsplash.com/photo-1613665813446-82a78c468a1d?auto=format&fit=crop&w=1600&q=80",
+    COVER_BANNER_URL: "./poster.jpg",
+    SPECS_BANNER_URL: "./solar2.jpg",
+    TERMS_PHOTO_URL: "./solar1.jpg",
+
+    DEFAULT_MAP_URL: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=75.56,21.79,75.66,21.86&bboxSR=4326&size=700,450&format=jpg&f=image",
+    FALLBACK_MAP_URL: "https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=1000&q=80",
 
     COMPANY: {
-      phones: "+919993827008 | +919893202047",
-      welcome_phone: "+91 9993827008",
+      phones: "+91 9399492962 | +91 7566402780",
+      welcome_phone: "+91 9399492962",
       website: "www.patidarsolarsolutions.com",
       email: "info@patidarsolarsolutions.com",
-      gstin: "23ABCDE1234F1Z5", // <-- Apni Company ka fixed GSTIN yahan dalein
-      head_office: "A/1-C POLOGROUND INDUSTRIAL AREA INDORE MP 452001, Indore",
-      branch_office: "643-UKHARI CHOUK, BEHIND YASH BARAT, VIJAY NAGAR JABALPUR M.P. 482002 (MP)-India",
+      gstin: "23ABCDE1234F1Z5",
+      head_office: "Sita Vallabh Market, Khargone, M.P. 451001",
 
-      // Fixed Payment / Bank Details (Page 4)
       bank: {
-        name: "PUNJAB NATIONAL BANK",
-        account_name: "THE PATIDAR SOLAR SOLUTIONS",
-        account_no: "7802008700000123",
-        ifsc: "PUNB0780200",
-        swift_code: "PUNBINBBXXX", // <-- Apna actual SWIFT Code yahan dalein
-        branch: "KHANDWA ROAD INDORE"
+        name: "IDFC FIRST BANK",
+        account_name: "MR. YOGESH",
+        account_no: "10281557613",
+        ifsc: "IDFB0041325",
+        swift_code: "IDFBINBBMUM",
+        branch: "SARASWATI NAGAR, KHARGONE"
       }
     }
   };
 
-  // Apply Fixed Images, Company Info & Fixed Bank Details
+  // Apply Static Assets & Company Info
   document.querySelectorAll(".company-logo-img").forEach(img => img.src = CONFIG.COMPANY_LOGO_URL);
   document.querySelectorAll(".cover-banner-img").forEach(img => img.src = CONFIG.COVER_BANNER_URL);
   document.querySelectorAll(".specs-banner-img").forEach(img => img.src = CONFIG.SPECS_BANNER_URL);
   document.querySelectorAll(".terms-photo-img").forEach(img => img.src = CONFIG.TERMS_PHOTO_URL);
+
+  const mapImgEl = document.getElementById("p3_map_img");
+  mapImgEl.onerror = function () {
+    if (this.src !== CONFIG.FALLBACK_MAP_URL) {
+      this.src = CONFIG.FALLBACK_MAP_URL;
+    }
+  };
+  mapImgEl.src = CONFIG.DEFAULT_MAP_URL;
 
   document.querySelectorAll(".company-phones").forEach(el => el.textContent = CONFIG.COMPANY.phones);
   document.querySelectorAll(".company-welcome-phone").forEach(el => el.textContent = CONFIG.COMPANY.welcome_phone);
@@ -1980,7 +1587,6 @@
   document.querySelectorAll(".company-email").forEach(el => el.textContent = CONFIG.COMPANY.email);
   document.querySelectorAll(".company-gstin").forEach(el => el.textContent = CONFIG.COMPANY.gstin);
   document.querySelectorAll(".company-head-office").forEach(el => el.textContent = CONFIG.COMPANY.head_office);
-  document.querySelectorAll(".company-branch-office").forEach(el => el.textContent = CONFIG.COMPANY.branch_office);
 
   document.querySelectorAll(".bank-name").forEach(el => el.textContent = CONFIG.COMPANY.bank.name);
   document.querySelectorAll(".bank-acc-name").forEach(el => el.textContent = CONFIG.COMPANY.bank.account_name);
@@ -1990,7 +1596,7 @@
   document.querySelectorAll(".bank-branch").forEach(el => el.textContent = CONFIG.COMPANY.bank.branch);
 
   // =========================================================================
-  // 2. INITIAL BOM DATA (NO MAKE TEXT, MANUAL QTY, BLANK IF UNFILLED)
+  // 2. INITIAL BOM DATA (FULL 10 STANDARD ITEMS)
   // =========================================================================
   let bomItems = [
     { name: "Solar PV Module", desc: "PV module Top-con Halfcut 10MBB Panel with 12 Year Product Warranty, 30 Year Linear Power Out Warranty.", logos: [], qty: "242", uom: "Nos" },
@@ -2020,16 +1626,20 @@
   // 3. LIVE SYNC FROM FORM TO PREVIEW
   // =========================================================================
   function syncAll() {
-    const cap = parseFloat(val("in_capacity")) || 0;
-    document.querySelectorAll(".out_cap").forEach(el => el.textContent = cap);
+    const capVal = val("in_capacity").trim();
+    const capDisplay = capVal ? capVal : "0";
+    document.querySelectorAll(".out_cap").forEach(el => el.textContent = capDisplay);
 
     // Page 1
     document.getElementById("out_client_name").textContent = val("in_client_name");
     document.getElementById("out_client_phone").textContent = val("in_client_phone");
     document.getElementById("out_client_city").textContent = val("in_client_city");
-    document.getElementById("out_date").textContent = val("in_date");
 
-    // Optional Client GSTIN (show only if filled)
+    // Format Date Input (YYYY-MM-DD -> DD/MM/YYYY)
+    const rawDate = val("in_date");
+    const formattedDate = rawDate ? rawDate.split("-").reverse().join("/") : "";
+    document.getElementById("out_date").textContent = formattedDate;
+
     const clientGstin = val("in_client_gstin").trim();
     const gstinWrap = document.getElementById("out_client_gstin_wrap");
     if (clientGstin) {
@@ -2039,16 +1649,36 @@
       gstinWrap.style.display = "none";
     }
 
-    // Page 2 (Only Hello Name)
-    document.getElementById("out_welcome_name").textContent = val("in_welcome_name");
+    // Page 2
+    const welcomeName = val("in_welcome_name").trim();
+    document.getElementById("out_welcome_greeting").textContent = welcomeName ? `Hello ${welcomeName},` : "Hello,";
 
     // Page 3
-    document.getElementById("out_structure").textContent = val("in_structure");
-    document.getElementById("out_inverter").textContent = val("in_inverter");
-    const mapLbl = document.getElementById("out_map_label");
-    if (mapLbl) mapLbl.textContent = val("in_map_label");
+    const structVal = val("in_structure");
+    const structCard = document.getElementById("spec_structure_card");
+    if (structVal && structVal !== "None") {
+      document.getElementById("out_structure").textContent = structVal;
+      structCard.style.display = "flex";
+    } else {
+      structCard.style.display = "none";
+    }
 
-    // Page 4 (Basic System Cost + GST = Total Project Cost)
+    const invVal = val("in_inverter");
+    const invCard = document.getElementById("spec_inverter_card");
+    if (invVal && invVal !== "None") {
+      document.getElementById("out_inverter").textContent = invVal;
+      invCard.style.display = "flex";
+    } else {
+      invCard.style.display = "none";
+    }
+
+    const mapLbl = document.getElementById("out_map_label");
+    if (mapLbl) {
+      const locText = val("in_map_label").trim() || val("in_client_city").trim() || "Madhya Pradesh, India";
+      mapLbl.textContent = locText;
+    }
+
+    // Page 4
     const basicCost = parseFloat(val("in_basic_cost")) || 0;
     const gstRate = parseFloat(val("in_gst_rate")) || 0;
     const gstAmt = (basicCost * gstRate) / 100;
@@ -2065,7 +1695,72 @@
   }
 
   // =========================================================================
-  // 4. BOM DYNAMIC FORM + MAKE LOGO UPLOADS (BLANK IF UNFILLED)
+  // 4. AUTO-FETCH SATELLITE MAP BY CITY / ADDRESS + MANUAL UPLOAD OVERRIDE
+  // =========================================================================
+  async function fetchSatelliteMap() {
+    const query = val("in_map_label").trim() || val("in_client_city").trim();
+    const btn = document.getElementById("btnFetchMap");
+    const status = document.getElementById("mapStatus");
+
+    if (!query) {
+      status.textContent = "Please enter a city or site location first.";
+      return;
+    }
+
+    btn.disabled = true;
+    status.textContent = "Loading satellite view...";
+
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      if (!data || !data.length) {
+        status.textContent = "Location not found. Default map view retained.";
+        return;
+      }
+
+      const lat = parseFloat(data[0].lat);
+      const lon = parseFloat(data[0].lon);
+      const dLon = 0.045;
+      const dLat = 0.028;
+      const bbox = `${(lon - dLon).toFixed(5)},${(lat - dLat).toFixed(5)},${(lon + dLon).toFixed(5)},${(lat + dLat).toFixed(5)}`;
+      const satUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=${bbox}&bboxSR=4326&size=700,450&format=jpg&f=image`;
+
+      const img = document.getElementById("p3_map_img");
+      img.src = satUrl;
+      document.getElementById("p3_map_pin").style.display = "block";
+      document.getElementById("p3_map_badge").style.display = "flex";
+      status.textContent = "Satellite map updated.";
+    } catch (e) {
+      status.textContent = "Could not load satellite view. You may upload a map screenshot.";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function uploadMapImg(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      document.getElementById("p3_map_img").src = e.target.result;
+      document.getElementById("p3_map_pin").style.display = "none";
+      document.getElementById("mapStatus").textContent = "Map image updated.";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function loadBoxImg(input, boxId) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      document.getElementById(boxId).innerHTML = `<img src="${e.target.result}" alt="Uploaded" />`;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // =========================================================================
+  // 5. BOM DYNAMIC FORM + MAKE LOGO UPLOADS
   // =========================================================================
   function renderBomForm() {
     const container = document.getElementById("bom-form-list");
@@ -2080,30 +1775,30 @@
       return `
         <div class="bom-card">
           <div class="bom-card-top">
-            <strong>BOM Item #${idx + 1}</strong>
-            <button type="button" class="btn-del" onclick="removeBomItem(${idx})">Remove Row</button>
+            <strong>Component #${idx + 1}</strong>
+            <button type="button" class="btn-del" onclick="removeBomItem(${idx})">Remove</button>
           </div>
           <div class="grid-3">
             <div class="field">
               <label>Item Title</label>
-              <input type="text" value="${escapeAttr(item.name)}" placeholder="Leave blank if not needed" oninput="updateBomField(${idx}, 'name', this.value)" />
+              <input type="text" value="${escapeAttr(item.name)}" placeholder="Enter component name (e.g. Solar PV Module)" oninput="updateBomField(${idx}, 'name', this.value)" />
             </div>
             <div class="field">
               <label>Qty</label>
-              <input type="text" value="${escapeAttr(item.qty)}" placeholder="e.g. 242" oninput="updateBomField(${idx}, 'qty', this.value)" />
+              <input type="text" value="${escapeAttr(item.qty)}" placeholder="Enter quantity (e.g. 20 or As per site)" oninput="updateBomField(${idx}, 'qty', this.value)" />
             </div>
             <div class="field">
               <label>UoM</label>
-              <input type="text" value="${escapeAttr(item.uom)}" placeholder="e.g. Nos, Mtr" oninput="updateBomField(${idx}, 'uom', this.value)" />
+              <input type="text" value="${escapeAttr(item.uom)}" placeholder="Unit (Nos, Mtr, Set, Lot)" oninput="updateBomField(${idx}, 'uom', this.value)" />
             </div>
           </div>
           <div class="grid-2">
             <div class="field">
               <label>Specification / Description</label>
-              <textarea rows="2" placeholder="Leave blank if not needed" oninput="updateBomField(${idx}, 'desc', this.value)">${escapeHtml(item.desc)}</textarea>
+              <textarea rows="2" placeholder="Enter technical specifications, capacity, and warranty details" oninput="updateBomField(${idx}, 'desc', this.value)">${escapeHtml(item.desc)}</textarea>
             </div>
             <div class="field">
-              <label>Upload Make Company Logo(s) — Optional (Blank if none)</label>
+              <label>Brand Logo(s) (Optional)</label>
               <input type="file" accept="image/*" multiple onchange="uploadBomLogos(this, ${idx})" />
               <div class="logo-thumbs">${thumbsHtml}</div>
             </div>
@@ -2182,60 +1877,80 @@
     scalePreviewForMobile();
   }
 
-  // Page 3 Map / 3D Image Upload
-  function loadBoxImg(input, boxId) {
-    const file = input.files && input.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      document.getElementById(boxId).innerHTML = `<img src="${e.target.result}" alt="Uploaded" />`;
-    };
-    reader.readAsDataURL(file);
-  }
+  // =========================================================================
+  // 6. FULL-WIDTH MOBILE AUTO-SCALING (ZERO OVERFLOW / HALF-CUT FIX)
+  // =========================================================================
+  const A4_WIDTH_PX = 794;
 
-  // =========================================================================
-  // 5. MOBILE RESPONSIVE AUTO-SCALING FOR A4 PREVIEW (ZERO OVERFLOW!)
-  // =========================================================================
   function scalePreviewForMobile() {
     const container = document.getElementById("previewContainer");
     const holder = document.getElementById("scaleHolder");
     const stack = document.getElementById("pagesStack");
     if (!container || !holder || !stack) return;
 
-    // Reset first to measure true A4 pixel size
-    stack.style.transform = "none";
-    holder.style.width = "";
-    holder.style.height = "";
-
-    const style = window.getComputedStyle(container);
-    const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-    const availW = container.clientWidth - padX;
-    const naturalW = stack.offsetWidth;
+    const availW = Math.min(window.innerWidth - 16, container.clientWidth - 16);
+    const scale = availW < A4_WIDTH_PX ? (availW / A4_WIDTH_PX) : 1;
     const naturalH = stack.scrollHeight;
 
-    if (availW < naturalW && naturalW > 0) {
-      const scale = availW / naturalW;
-      stack.style.transform = `scale(${scale})`;
-      holder.style.width = `${naturalW * scale}px`;
-      holder.style.height = `${naturalH * scale}px`;
-    } else {
-      holder.style.width = `${naturalW}px`;
-      holder.style.height = `${naturalH}px`;
+    stack.style.transform = `scale(${scale})`;
+    holder.style.width = `${Math.floor(A4_WIDTH_PX * scale)}px`;
+    holder.style.height = `${Math.ceil(naturalH * scale)}px`;
+  }
+
+  // =========================================================================
+  // 7. DIRECT PDF FILE DOWNLOAD (NO PRINT DIALOG!)
+  // =========================================================================
+  async function downloadPdfDirect(clickedBtn) {
+    const btns = document.querySelectorAll(".pdf-dl-btn");
+    btns.forEach(b => {
+      b.disabled = true;
+      b.dataset.orig = b.textContent;
+      b.textContent = "Generating PDF...";
+    });
+
+    const holder = document.getElementById("scaleHolder");
+    const stack = document.getElementById("pagesStack");
+
+    try {
+      stack.style.transform = "scale(1)";
+      holder.style.width = `${A4_WIDTH_PX}px`;
+      holder.style.height = `${stack.scrollHeight}px`;
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: true });
+      const pages = document.querySelectorAll(".pdf-page");
+
+      for (let i = 0; i < pages.length; i++) {
+        const canvas = await html2canvas(pages[i], {
+          scale: 2,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: "#ffffff",
+          width: 794,
+          height: 1123,
+          windowWidth: 794
+        });
+        const imgData = canvas.toDataURL("image/jpeg", 0.94);
+        if (i > 0) pdf.addPage();
+        pdf.addImage(imgData, "JPEG", 0, 0, 210, 297);
+      }
+
+      const rawName = (val("in_client_name").trim() || "Solar_Proposal").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      const cap = val("in_capacity").trim();
+      const fileName = cap ? `${rawName}_${cap}kW_Proposal.pdf` : `${rawName}_Proposal.pdf`;
+      pdf.save(fileName);
+    } catch (err) {
+      alert("Unable to generate the PDF. Please ensure the page is served over HTTP/HTTPS and all images are loaded.\n\nError: " + err.message);
+    } finally {
+      scalePreviewForMobile();
+      btns.forEach(b => {
+        b.disabled = false;
+        b.textContent = b.dataset.orig || "Download PDF";
+      });
     }
   }
 
-  function downloadPdf() {
-    // Ensure native 100% A4 scale before opening print/PDF dialog
-    const holder = document.getElementById("scaleHolder");
-    const stack = document.getElementById("pagesStack");
-    stack.style.transform = "none";
-    holder.style.width = "";
-    holder.style.height = "";
-    window.print();
-  }
-
   window.addEventListener("resize", scalePreviewForMobile);
-  window.addEventListener("afterprint", scalePreviewForMobile);
   window.addEventListener("load", scalePreviewForMobile);
 
   // Init
